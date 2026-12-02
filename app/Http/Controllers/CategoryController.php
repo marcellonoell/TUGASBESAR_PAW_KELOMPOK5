@@ -7,10 +7,24 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $categories = Category::withCount('menus')->orderBy('name')->get();
-        return view('categories.index', compact('categories'));
+        $query = Category::withCount('menus');
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        $sort = $request->get('sort', 'name_asc');
+        match ($sort) {
+            'name_desc' => $query->orderByDesc('name'),
+            'menus_desc' => $query->orderByDesc('menus_count'),
+            default => $query->orderBy('name'),
+        };
+
+        $categories = $query->get();
+
+        return view('categories.index', compact('categories', 'sort'));
     }
 
     public function store(Request $request)

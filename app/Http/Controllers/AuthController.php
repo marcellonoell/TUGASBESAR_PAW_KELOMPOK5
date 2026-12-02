@@ -25,7 +25,8 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            return redirect()->intended(route('categories.index'));
+            $target = Auth::user()->role === 'owner' ? route('dashboard') : route('orders.index');
+            return redirect()->intended($target);
         }
 
         return back()
