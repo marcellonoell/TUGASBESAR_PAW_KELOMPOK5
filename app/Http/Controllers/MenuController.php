@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Menu;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class MenuController extends Controller
 {
@@ -37,20 +38,11 @@ class MenuController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'category_id' => ['required', 'exists:categories,id'],
-            'name' => ['required', 'string', 'max:100'],
-            'price' => ['required', 'integer', 'min:500'],
-            'recipe_note' => ['nullable', 'string'],
-            'is_available' => ['nullable', 'boolean'],
-        ], [
-            'category_id.required' => 'Kategori wajib dipilih.',
-            'name.required' => 'Nama menu wajib diisi.',
-            'price.required' => 'Harga wajib diisi.',
-            'price.min' => 'Harga minimal Rp 500.',
-        ]);
+        $validated = $this->validateMenu($request);
 
-        $validated['is_available'] = $request->boolean('is_available');
+        if ($request->hasFile('image')) {
+            $validated['image'] = $request->file('image')->store('menus', 'public');
+        }
 
         Menu::create($validated);
 
@@ -59,20 +51,19 @@ class MenuController extends Controller
 
     public function update(Request $request, Menu $menu)
     {
-        $validated = $request->validate([
-            'category_id' => ['required', 'exists:categories,id'],
-            'name' => ['required', 'string', 'max:100'],
-            'price' => ['required', 'integer', 'min:500'],
-            'recipe_note' => ['nullable', 'string'],
-            'is_available' => ['nullable', 'boolean'],
-        ], [
-            'category_id.required' => 'Kategori wajib dipilih.',
-            'name.required' => 'Nama menu wajib diisi.',
-            'price.required' => 'Harga wajib diisi.',
-            'price.min' => 'Harga minimal Rp 500.',
-        ]);
+        $validated = $this->validateMenu($request);
 
-        $validated['is_available'] = $request->boolean('is_available');
+        if ($request->hasFile('image')) {
+            if ($menu->image) {
+                Storage::disk('public')->delete($menu->image);
+            }
+            $validated['image'] = $request->file('image')->store('menus', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            if ($menu->image) {
+                Storage::disk('public')->delete($menu->image);
+            }
+            $validated['image'] = null;
+        }
 
         $menu->update($validated);
 
@@ -86,8 +77,37 @@ class MenuController extends Controller
                 ->with('error', "Menu '{$menu->name}' sudah pernah dipesan dalam transaksi, tidak bisa dihapus.");
         }
 
+        if ($menu->image) {
+            Storage::disk('public')->delete($menu->image);
+        }
+
         $menu->delete();
 
         return redirect()->route('menus.index')->with('success', 'Menu berhasil dihapus.');
+    }
+
+    private function validateMenu(Request $request): array
+    {
+        $validated = $request->validate([
+            'category_id' => ['required', 'exists:categories,id'],
+            'name' => ['required', 'string', 'max:100'],
+            'price' => ['required', 'integer', 'min:500'],
+            'recipe_note' => ['nullable', 'string'],
+            'is_available' => ['nullable', 'boolean'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'category_id.required' => 'Kategori wajib dipilih.',
+            'name.required' => 'Nama menu wajib diisi.',
+            'price.required' => 'Harga wajib diisi.',
+            'price.min' => 'Harga minimal Rp 500.',
+            'image.image' => 'File harus berupa gambar.',
+            'image.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'image.max' => 'Ukuran foto maksimal 2MB.',
+        ]);
+
+        unset($validated['image']);
+        $validated['is_available'] = $request->boolean('is_available');
+
+        return $validated;
     }
 }

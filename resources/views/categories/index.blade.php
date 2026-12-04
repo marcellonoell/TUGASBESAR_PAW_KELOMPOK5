@@ -41,12 +41,7 @@
                     <tr class="hover:bg-[#FAF9F6] transition">
                         <td class="py-4 px-6 text-slate-400 text-xs">{{ $index + 1 }}</td>
                         <td class="py-4 px-6 font-medium text-slate-800">
-                            <div class="flex items-center gap-3">
-                                <span class="w-7 h-7 rounded-lg bg-emerald-50 text-[#16794F] flex items-center justify-center text-xs font-bold">
-                                    {{ strtoupper(substr($category->name, 0, 1)) }}
-                                </span>
-                                <span>{{ $category->name }}</span>
-                            </div>
+                            {{ $category->name }}
                         </td>
                         <td class="py-4 px-6 text-slate-500 text-xs">{{ $category->description ?: '-' }}</td>
                         <td class="py-4 px-6 text-center text-xs font-medium text-slate-700">{{ $category->menus_count }}</td>
