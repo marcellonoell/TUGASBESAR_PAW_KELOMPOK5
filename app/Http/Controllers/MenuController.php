@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 
 class MenuController extends Controller
 {
+    // Menampilkan daftar seluruh menu minuman dan makanan beserta filter kategori
     public function index(Request $request)
     {
         $query = Menu::with('category');

@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
+    // Menampilkan halaman kasir dan daftar riwayat atau antrean pesanan
+
     public function index(Request $request)
     {
         $query = Order::with(['user', 'items.menu'])->latest();
