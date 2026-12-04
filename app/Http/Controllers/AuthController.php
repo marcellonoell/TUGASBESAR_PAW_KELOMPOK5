@@ -7,11 +7,13 @@ use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
+    // Menampilkan halaman form login untuk Owner dan Kasir
     public function showLogin()
     {
         return view('auth.login');
     }
 
+    // Memvalidasi kredensial pengguna dan mengarahkan ke dashboard sesuai role
     public function login(Request $request)
     {
         $credentials = $request->validate([
