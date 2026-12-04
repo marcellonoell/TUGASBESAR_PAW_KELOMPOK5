@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Category extends Model
 {
+    // Mengatur data kategori yang dapat disimpan dan relasi dengan menu
     protected $fillable = ['name', 'description'];
 
     public function menus()
