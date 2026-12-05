@@ -40,6 +40,11 @@
         <div class="bg-white rounded-2xl border border-[#E7E3DA] p-5">
             <p class="text-xs text-slate-400 font-semibold uppercase">Total Cup Terjual</p>
             <p class="text-2xl font-bold text-[#16794F] mt-1">{{ $totalCups }} Cup</p>
+            <p class="text-xs text-slate-500 mt-2">
+                Large: <span class="font-semibold text-slate-700">{{ $cupsBySize['Large'] }}</span> ·
+                Reguler: <span class="font-semibold text-slate-700">{{ $cupsBySize['Reguler'] }}</span> ·
+                Small: <span class="font-semibold text-slate-700">{{ $cupsBySize['Small'] }}</span>
+            </p>
         </div>
     </div>
 
@@ -60,8 +65,13 @@
                         <td class="py-3.5 px-6 text-slate-500">{{ $order->created_at->format('d/m/Y H:i') }}</td>
                         <td class="py-3.5 px-6 font-mono font-semibold">{{ $order->invoice_code }}</td>
                         <td class="py-3.5 px-6">{{ $order->user->name ?? '-' }}</td>
-                        <td class="py-3.5 px-6">{{ $order->items->map(fn ($i) => $i->quantity . 'x ' . ($i->menu->name ?? '-'))->implode(', ') }}</td>
-                        <td class="py-3.5 px-6 text-right font-semibold">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</td>
+                        <td class="py-3.5 px-6">{{ $order->items->map(fn ($i) => $i->quantity . 'x ' . ($i->menu->name ?? '-') . ' (' . ($i->cup_size ?? 'Reguler') . ')')->implode(', ') }}</td>
+                        <td class="py-3.5 px-6 text-right font-semibold">
+                            <span>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</span>
+                            <span class="ml-1.5 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded {{ ($order->payment_method ?? 'tunai') === 'qris' ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-600' }}">
+                                {{ strtoupper($order->payment_method ?? 'tunai') }}
+                            </span>
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="py-8 text-center text-slate-400">Tidak ada transaksi selesai pada periode ini.</td></tr>

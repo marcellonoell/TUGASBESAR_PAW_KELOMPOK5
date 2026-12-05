@@ -5,7 +5,7 @@
 @section('content')
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-            <h1 class="font-serif-display text-2xl font-bold text-[#14281D]">Antrean &amp; Daftar Order</h1>
+            <h1 class="font-serif-display text-2xl font-bold text-[#14281D]">Antrean Order</h1>
             <p class="text-xs text-slate-500 mt-1">Pantau dan perbarui status pesanan pelanggan</p>
         </div>
         <a href="{{ route('orders.create') }}" class="rounded-lg bg-[#16794F] text-white text-xs font-semibold px-4 py-2.5">
@@ -47,10 +47,15 @@
                         <td class="py-4 px-6 font-medium text-slate-700">{{ $order->customer_name }}</td>
                         <td class="py-4 px-6">
                             @foreach($order->items as $it)
-                                <p>{{ $it->quantity }}x {{ $it->menu->name ?? '-' }}</p>
+                                <p>{{ $it->quantity }}x {{ $it->menu->name ?? '-' }} <span class="text-[11px] text-slate-400">({{ $it->cup_size ?? 'Reguler' }})</span></p>
                             @endforeach
                         </td>
-                        <td class="py-4 px-6 font-semibold text-slate-800">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</td>
+                        <td class="py-4 px-6 font-semibold text-slate-800">
+                            <p>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</p>
+                            <span class="inline-block mt-0.5 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded {{ ($order->payment_method ?? 'tunai') === 'qris' ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-600' }}">
+                                {{ strtoupper($order->payment_method ?? 'tunai') }}
+                            </span>
+                        </td>
                         <td class="py-4 px-6">
                             <span class="px-2.5 py-1 rounded-full font-semibold capitalize
                                 {{ $order->status === 'selesai' ? 'bg-emerald-50 text-emerald-700' : ($order->status === 'dibatalkan' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700') }}">

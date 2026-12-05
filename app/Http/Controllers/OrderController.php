@@ -46,13 +46,15 @@ class OrderController extends Controller
     {
         $validated = $request->validate([
             'customer_name' => ['nullable', 'string', 'max:100'],
-            'cash_received' => ['required', 'integer', 'min:0'],
+            'payment_method' => ['required', 'in:tunai,qris'],
+            'cash_received' => ['nullable', 'integer', 'min:0'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.menu_id' => ['required', 'exists:menus,id'],
+            'items.*.cup_size' => ['required', 'in:Large,Reguler,Small'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
         ], [
             'items.required' => 'Pilih minimal 1 menu sebelum memproses pesanan.',
-            'cash_received.required' => 'Uang tunai diterima wajib diisi.',
+            'payment_method.required' => 'Metode pembayaran wajib dipilih.',
         ]);
 
         $totalAmount = 0;
@@ -64,21 +66,25 @@ class OrderController extends Controller
             $totalAmount += $subtotal;
             $preparedItems[] = [
                 'menu_id' => $menu->id,
+                'cup_size' => $item['cup_size'],
                 'quantity' => $item['quantity'],
                 'unit_price' => $menu->price,
                 'subtotal' => $subtotal,
             ];
         }
 
-        if ($validated['cash_received'] < $totalAmount) {
+        $isQris = $validated['payment_method'] === 'qris';
+        $cashReceived = $isQris ? $totalAmount : (int) ($validated['cash_received'] ?? 0);
+
+        if (!$isQris && $cashReceived < $totalAmount) {
             return back()
                 ->withInput()
                 ->with('error', 'Uang tunai kurang dari total pembayaran (Rp ' . number_format($totalAmount, 0, ',', '.') . ').');
         }
 
-        $changeAmount = $validated['cash_received'] - $totalAmount;
+        $changeAmount = $isQris ? 0 : ($cashReceived - $totalAmount);
 
-        DB::transaction(function () use ($request, $validated, $totalAmount, $changeAmount, $preparedItems) {
+        DB::transaction(function () use ($request, $validated, $totalAmount, $cashReceived, $changeAmount, $preparedItems) {
             $countToday = Order::whereDate('created_at', now()->toDateString())->count() + 1;
             $invoiceCode = 'CLT-' . now()->format('Ymd') . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
 
@@ -86,8 +92,9 @@ class OrderController extends Controller
                 'invoice_code' => $invoiceCode,
                 'user_id' => $request->user()->id,
                 'customer_name' => $validated['customer_name'] ?: 'Pelanggan Umum',
+                'payment_method' => $validated['payment_method'],
                 'total_amount' => $totalAmount,
-                'cash_received' => $validated['cash_received'],
+                'cash_received' => $cashReceived,
                 'change_amount' => $changeAmount,
                 'status' => 'diproses',
             ]);
@@ -96,6 +103,7 @@ class OrderController extends Controller
                 OrderItem::create([
                     'order_id' => $order->id,
                     'menu_id' => $row['menu_id'],
+                    'cup_size' => $row['cup_size'],
                     'quantity' => $row['quantity'],
                     'unit_price' => $row['unit_price'],
                     'subtotal' => $row['subtotal'],

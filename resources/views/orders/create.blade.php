@@ -52,10 +52,22 @@
                                     Takaran: {{ $menu->recipe_note }}
                                 </p>
                             @endif
+                            <div class="mt-3">
+                                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Ukuran Cup</p>
+                                <div class="grid grid-cols-3 gap-1.5" data-size-group="{{ $menu->id }}">
+                                    @foreach(['Small', 'Reguler', 'Large'] as $size)
+                                        <button type="button"
+                                            onclick="selectCupSize({{ $menu->id }}, '{{ $size }}', this)"
+                                            class="size-btn py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer {{ $size === 'Reguler' ? 'bg-[#12372A] text-white border-[#12372A]' : 'bg-white text-slate-600 border-[#E7E3DA] hover:border-[#16794F]' }}">
+                                            {{ $size }}
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
                         </div>
                         <button type="button"
                             onclick="addToCart({{ $menu->id }}, @js($menu->name), {{ $menu->price }}, @js($menu->recipe_note ?? ''))"
-                            class="mt-4 w-full rounded-lg bg-[#16794F] hover:bg-[#126240] text-white text-xs font-semibold py-2 cursor-pointer">
+                            class="mt-3 w-full rounded-lg bg-[#16794F] hover:bg-[#126240] text-white text-xs font-semibold py-2 cursor-pointer">
                             + Tambah ke Keranjang
                         </button>
                     </div>
@@ -81,21 +93,44 @@
 
                 <div id="hiddenInputs"></div>
 
-                <div class="space-y-2 text-sm">
+                <div class="space-y-3 text-sm">
                     <div class="flex justify-between font-bold text-[#14281D]">
                         <span>Total Bayar</span>
                         <span id="totalDisplay">Rp 0</span>
                     </div>
+
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Uang Tunai Diterima (Rp)</label>
-                        <input type="number" name="cash_received" id="cashInput" required min="0" oninput="renderCart()"
-                            class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Metode Pembayaran</label>
+                        <input type="hidden" name="payment_method" id="paymentMethodInput" value="tunai">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="payBtnTunai" onclick="setPaymentMethod('tunai')"
+                                class="py-2 rounded-lg text-xs font-semibold border bg-[#12372A] text-white border-[#12372A] cursor-pointer">
+                                Tunai
+                            </button>
+                            <button type="button" id="payBtnQris" onclick="setPaymentMethod('qris')"
+                                class="py-2 rounded-lg text-xs font-semibold border bg-white text-slate-600 border-[#E7E3DA] hover:border-[#16794F] cursor-pointer">
+                                QRIS
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex justify-between text-xs font-semibold text-[#16794F]">
-                        <span>Kembalian (Otomatis)</span>
-                        <span id="changeDisplay">Rp 0</span>
+
+                    <div id="tunaiFields" class="space-y-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Uang Tunai Diterima (Rp)</label>
+                            <input type="number" name="cash_received" id="cashInput" required min="0" oninput="renderCart()"
+                                class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold">
+                        </div>
+                        <div class="flex justify-between text-xs font-semibold text-[#16794F]">
+                            <span>Kembalian (Otomatis)</span>
+                            <span id="changeDisplay">Rp 0</span>
+                        </div>
+                        <p id="cashWarning" class="hidden text-[11px] text-red-600 font-medium"></p>
                     </div>
-                    <p id="cashWarning" class="hidden text-[11px] text-red-600 font-medium"></p>
+
+                    <div id="qrisInfo" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 space-y-1">
+                        <p class="font-semibold">Pembayaran Non-Tunai (QRIS)</p>
+                        <p class="text-[11px] text-emerald-700">Nominal otomatis sesuai Total Bayar (<span id="qrisTotalText" class="font-bold">Rp 0</span>). Pastikan pelanggan sudah scan &amp; berhasil bayar sebelum memproses order.</p>
+                    </div>
                 </div>
 
                 <button type="submit" id="posSubmitBtn" disabled
@@ -109,6 +144,50 @@
     <script>
         let cart = {};
         let selectedCategory = '';
+        let selectedSizes = {};
+        let paymentMethod = 'tunai';
+
+        function setPaymentMethod(method) {
+            paymentMethod = method;
+            document.getElementById('paymentMethodInput').value = method;
+
+            const btnTunai = document.getElementById('payBtnTunai');
+            const btnQris = document.getElementById('payBtnQris');
+            const tunaiFields = document.getElementById('tunaiFields');
+            const qrisInfo = document.getElementById('qrisInfo');
+            const cashInput = document.getElementById('cashInput');
+
+            const activeCls = 'py-2 rounded-lg text-xs font-semibold border bg-[#12372A] text-white border-[#12372A] cursor-pointer';
+            const inactiveCls = 'py-2 rounded-lg text-xs font-semibold border bg-white text-slate-600 border-[#E7E3DA] hover:border-[#16794F] cursor-pointer';
+
+            if (method === 'qris') {
+                btnQris.className = activeCls;
+                btnTunai.className = inactiveCls;
+                tunaiFields.classList.add('hidden');
+                qrisInfo.classList.remove('hidden');
+                cashInput.required = false;
+            } else {
+                btnTunai.className = activeCls;
+                btnQris.className = inactiveCls;
+                tunaiFields.classList.remove('hidden');
+                qrisInfo.classList.add('hidden');
+                cashInput.required = true;
+            }
+            renderCart();
+        }
+
+        function selectCupSize(menuId, size, btn) {
+            selectedSizes[menuId] = size;
+            const group = btn.closest(`[data-size-group="${menuId}"]`);
+            if (group) {
+                group.querySelectorAll('.size-btn').forEach((el) => {
+                    const active = el === btn;
+                    el.className = active
+                        ? 'size-btn py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-[#12372A] text-white border-[#12372A]'
+                        : 'size-btn py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-white text-slate-600 border-[#E7E3DA] hover:border-[#16794F]';
+                });
+            }
+        }
 
         function selectPosCategory(catId) {
             selectedCategory = catId;
@@ -138,15 +217,17 @@
         function formatRp(num) { return 'Rp ' + Number(num).toLocaleString('id-ID'); }
 
         function addToCart(id, name, price, recipe) {
-            if (!cart[id]) cart[id] = { id, name, price, recipe, qty: 0 };
-            cart[id].qty += 1;
+            const size = selectedSizes[id] || 'Reguler';
+            const key = `${id}_${size}`;
+            if (!cart[key]) cart[key] = { key, id, size, name, price, recipe, qty: 0 };
+            cart[key].qty += 1;
             renderCart();
         }
 
-        function updateQty(id, delta) {
-            if (!cart[id]) return;
-            cart[id].qty += delta;
-            if (cart[id].qty <= 0) delete cart[id];
+        function updateQty(key, delta) {
+            if (!cart[key]) return;
+            cart[key].qty += delta;
+            if (cart[key].qty <= 0) delete cart[key];
             renderCart();
         }
 
@@ -174,23 +255,31 @@
                 total += sub;
                 html += `<div class="flex justify-between items-start gap-2">
                     <div>
-                        <p class="font-semibold text-slate-800">${item.name}</p>
+                        <p class="font-semibold text-slate-800">${item.name} <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-[#16794F]">${item.size}</span></p>
                         ${item.recipe ? `<p class="text-[10px] font-mono text-slate-500">${item.recipe}</p>` : ''}
                         <p class="text-[11px] text-[#16794F]">${formatRp(sub)}</p>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="updateQty(${item.id}, -1)" class="w-6 h-6 rounded bg-slate-100 font-bold cursor-pointer">-</button>
+                        <button type="button" onclick="updateQty('${item.key}', -1)" class="w-6 h-6 rounded bg-slate-100 font-bold cursor-pointer">-</button>
                         <span class="w-5 text-center font-semibold">${item.qty}</span>
-                        <button type="button" onclick="updateQty(${item.id}, 1)" class="w-6 h-6 rounded bg-slate-100 font-bold cursor-pointer">+</button>
+                        <button type="button" onclick="updateQty('${item.key}', 1)" class="w-6 h-6 rounded bg-slate-100 font-bold cursor-pointer">+</button>
                     </div>
                 </div>`;
                 inputs += `<input type="hidden" name="items[${idx}][menu_id]" value="${item.id}">
+                           <input type="hidden" name="items[${idx}][cup_size]" value="${item.size}">
                            <input type="hidden" name="items[${idx}][quantity]" value="${item.qty}">`;
             });
 
             container.innerHTML = html;
             hidden.innerHTML = inputs;
             document.getElementById('totalDisplay').textContent = formatRp(total);
+            document.getElementById('qrisTotalText').textContent = formatRp(total);
+
+            if (paymentMethod === 'qris') {
+                cashWarning.classList.add('hidden');
+                submitBtn.disabled = false;
+                return;
+            }
 
             const cashRaw = document.getElementById('cashInput').value;
             const cash = parseInt(cashRaw || 0, 10);

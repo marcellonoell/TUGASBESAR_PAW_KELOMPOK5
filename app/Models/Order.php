@@ -10,6 +10,7 @@ class Order extends Model
         'invoice_code',
         'user_id',
         'customer_name',
+        'payment_method',
         'total_amount',
         'cash_received',
         'change_amount',
