@@ -34,14 +34,14 @@
                     <td>{{ $order->created_at->format('d/m/Y H:i') }}</td>
                     <td>{{ $order->invoice_code }}</td>
                     <td>{{ $order->user->name ?? '-' }}</td>
-                    <td>{{ $order->items->map(fn ($i) => $i->quantity . 'x ' . ($i->menu->name ?? '-'))->implode(', ') }}</td>
+                    <td>{{ $order->items->map(fn ($i) => $i->quantity . 'x ' . ($i->menu->name ?? '-') . ' (' . ($i->cup_size ?? 'Reguler') . ')')->implode(', ') }}</td>
                     <td>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
     <div class="summary">
-        Total Cup Terjual: {{ $totalCups }} Cup | Total Pendapatan: Rp {{ number_format($totalRevenue, 0, ',', '.') }}
+        Total Cup Terjual: {{ $totalCups }} Cup (Large: {{ $cupsBySize['Large'] }}, Reguler: {{ $cupsBySize['Reguler'] }}, Small: {{ $cupsBySize['Small'] }}) | Total Pendapatan: Rp {{ number_format($totalRevenue, 0, ',', '.') }}
     </div>
 </body>
 </html>

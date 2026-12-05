@@ -26,15 +26,11 @@
                 @if(auth()->user()->role === 'owner')
                 <div>
                     <p class="px-3 mb-1.5 text-[10px] font-semibold tracking-wider text-emerald-300/60 uppercase">Utama</p>
-                    <a href="{{ route('dashboard') }}"
-                        class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {{ request()->routeIs('dashboard') ? 'bg-white/15 text-white font-medium' : 'text-emerald-100/80 hover:bg-white/10' }}">
-                        <span>Dashboard</span>
-                    </a>
-                </div>
-
-                <div>
-                    <p class="px-3 mb-1.5 text-[10px] font-semibold tracking-wider text-emerald-300/60 uppercase">Data Master</p>
                     <div class="space-y-1">
+                        <a href="{{ route('dashboard') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {{ request()->routeIs('dashboard') ? 'bg-white/15 text-white font-medium' : 'text-emerald-100/80 hover:bg-white/10' }}">
+                            <span>Dashboard</span>
+                        </a>
                         <a href="{{ route('menus.index') }}"
                             class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {{ request()->routeIs('menus.*') ? 'bg-white/15 text-white font-medium' : 'text-emerald-100/80 hover:bg-white/10' }}">
                             <span>Menu</span>

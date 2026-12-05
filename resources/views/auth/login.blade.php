@@ -8,12 +8,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        html { scroll-behavior: smooth; overscroll-behavior: none; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; overscroll-behavior: none; }
         .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
     </style>
 </head>
-<body class="min-h-screen flex bg-[#F8F6F1]">
-    <div class="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 text-white bg-gradient-to-br from-[#0F3528] via-[#134634] to-[#1A6349]">
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex bg-[#F8F6F1] overscroll-none">
+    <div class="hidden lg:flex lg:w-1/2 lg:h-screen flex-col justify-between p-12 text-white bg-gradient-to-br from-[#0F3528] via-[#134634] to-[#1A6349]">
         <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-full bg-[#F59E0B] flex items-center justify-center text-[#0F3528] font-bold text-sm">C</div>
             <span class="text-lg font-semibold tracking-tight">Celoteh</span>
@@ -26,7 +27,6 @@
             <ul class="space-y-2.5 text-sm text-emerald-100/80">
                 <li>Catat order dan hitung kembalian otomatis</li>
                 <li>Pantau stok bahan baku yang hampir habis</li>
-                <li>Unduh laporan penjualan CSV dan PDF</li>
             </ul>
         </div>
 

@@ -50,6 +50,19 @@ class DashboardController extends Controller
             $q->where('created_at', '>=', $startDate)->where('status', 'selesai');
         })->sum('quantity');
 
+        $cupSizeCounts = OrderItem::select('cup_size', DB::raw('SUM(quantity) as total'))
+            ->whereHas('order', function ($q) use ($startDate) {
+                $q->where('created_at', '>=', $startDate)->where('status', 'selesai');
+            })
+            ->groupBy('cup_size')
+            ->pluck('total', 'cup_size');
+
+        $cupsBySize = [
+            'Large' => (int) ($cupSizeCounts['Large'] ?? 0),
+            'Reguler' => (int) ($cupSizeCounts['Reguler'] ?? 0),
+            'Small' => (int) ($cupSizeCounts['Small'] ?? 0),
+        ];
+
         $pendingOrdersCount = Order::whereIn('status', ['menunggu_konfirmasi', 'diproses'])->count();
 
         // 2. KPI Periode Pembanding (untuk persentase)
@@ -121,6 +134,7 @@ class DashboardController extends Controller
             'compareLabel',
             'ordersCount',
             'cupsSold',
+            'cupsBySize',
             'revenue',
             'pendingOrdersCount',
             'ordersGrowth',

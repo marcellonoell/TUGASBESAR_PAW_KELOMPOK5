@@ -59,6 +59,11 @@
             <div>
                 <p class="text-xs text-slate-500">Cup terjual</p>
                 <p class="font-serif-display text-3xl font-bold text-[#14281D] mt-1">{{ $cupsSold }}</p>
+                <p class="text-[11px] text-slate-500 mt-1.5">
+                    L: <span class="font-semibold text-slate-700">{{ $cupsBySize['Large'] }}</span> ·
+                    R: <span class="font-semibold text-slate-700">{{ $cupsBySize['Reguler'] }}</span> ·
+                    S: <span class="font-semibold text-slate-700">{{ $cupsBySize['Small'] }}</span>
+                </p>
             </div>
             <div class="mt-4">
                 <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold {{ $cupsGrowth >= 0 ? 'bg-[#E8F3EC] text-[#266346]' : 'bg-red-50 text-red-700' }}">
