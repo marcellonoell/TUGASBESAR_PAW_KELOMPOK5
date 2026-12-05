@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
+    //Menampilkan daftar seluruh kategori menu beserta jumlah menu di dalamnya
     public function index(Request $request)
     {
         $query = Category::withCount('menus');
