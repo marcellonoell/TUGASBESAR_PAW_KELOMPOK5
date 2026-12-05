@@ -12,7 +12,7 @@
         .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col md:flex-row bg-[#F8F6F1] text-slate-800">
+<body class="min-h-screen flex flex-col md:flex-row bg-[#F8F6F1] text-slate-800 antialiased">
     <aside class="w-full md:w-60 shrink-0 bg-[#12372A] text-emerald-100 flex flex-col justify-between md:min-h-screen">
         <div>
             <div class="px-6 py-5 flex items-center justify-between border-b border-white/10">
@@ -67,7 +67,7 @@
                     <div class="space-y-1">
                         <a href="{{ route('reports.index') }}"
                             class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {{ request()->routeIs('reports.*') ? 'bg-white/15 text-white font-medium' : 'text-emerald-100/80 hover:bg-white/10' }}">
-                            <span>Laporan</span>
+                            <span>Laporan Penjualan</span>
                         </a>
                         <a href="{{ route('users.index') }}"
                             class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {{ request()->routeIs('users.*') ? 'bg-white/15 text-white font-medium' : 'text-emerald-100/80 hover:bg-white/10' }}">
@@ -79,14 +79,14 @@
             </nav>
         </div>
 
-        <div class="p-4 border-t border-white/10">
-            <div class="mb-2 px-2">
+        <div class="px-3 py-4 border-t border-white/10">
+            <div class="mb-2 px-3">
                 <p class="text-xs font-semibold text-white">{{ auth()->user()->name }}</p>
                 <p class="text-[11px] text-emerald-300/70 capitalize">{{ auth()->user()->role }}</p>
             </div>
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
-                <button type="submit" class="w-full text-left px-3 py-2 rounded-lg text-xs text-red-200 hover:bg-red-500/20 transition cursor-pointer">
+                <button type="submit" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-red-200 hover:bg-red-500/20 transition cursor-pointer">
                     Keluar
                 </button>
             </form>

@@ -12,7 +12,7 @@ class ReportController extends Controller
         $startDate = $request->get('start_date', now()->startOfMonth()->toDateString());
         $endDate = $request->get('end_date', now()->toDateString());
 
-        $orders = Order::with(['user', 'items.menu'])
+        $orders = Order::with(['user', 'items.menu.category'])
             ->where('status', 'selesai')
             ->whereDate('created_at', '>=', $startDate)
             ->whereDate('created_at', '<=', $endDate)
@@ -28,10 +28,23 @@ class ReportController extends Controller
         $items = $orders->flatMap->items;
         $totalCups = $items->sum('quantity');
 
+        $drinkItems = $items->filter(fn ($i) => ($i->menu->category->name ?? 'Minuman') === 'Minuman');
+        $foodItems = $items->filter(fn ($i) => ($i->menu->category->name ?? '') === 'Makanan');
+
+        $categorySummary = [
+            'Minuman' => [
+                'qty' => (int) $drinkItems->sum('quantity'),
+                'revenue' => (int) $drinkItems->sum('subtotal'),
+            ],
+            'Makanan' => [
+                'qty' => (int) $foodItems->sum('quantity'),
+                'revenue' => (int) $foodItems->sum('subtotal'),
+            ],
+        ];
+
         $cupsBySize = [
-            'Large' => (int) $items->where('cup_size', 'Large')->sum('quantity'),
-            'Reguler' => (int) $items->filter(fn ($i) => ($i->cup_size ?? 'Reguler') === 'Reguler')->sum('quantity'),
-            'Small' => (int) $items->where('cup_size', 'Small')->sum('quantity'),
+            'Regular' => (int) $drinkItems->filter(fn ($i) => ($i->cup_size ?? 'Regular') === 'Regular')->sum('quantity'),
+            'Jumbo' => (int) $drinkItems->where('cup_size', 'Jumbo')->sum('quantity'),
         ];
 
         $bestSellers = $items->groupBy('menu_id')
@@ -39,6 +52,7 @@ class ReportController extends Controller
                 $first = $group->first();
                 return [
                     'name' => $first->menu->name ?? '-',
+                    'category' => $first->menu->category->name ?? '-',
                     'total_qty' => (int) $group->sum('quantity'),
                     'total_revenue' => (int) $group->sum('subtotal'),
                 ];
@@ -46,7 +60,7 @@ class ReportController extends Controller
             ->sortByDesc('total_qty')
             ->values();
 
-        return compact('totalRevenue', 'totalCups', 'cupsBySize', 'bestSellers');
+        return compact('totalRevenue', 'totalCups', 'cupsBySize', 'categorySummary', 'bestSellers');
     }
 
     public function index(Request $request)
@@ -72,9 +86,10 @@ class ReportController extends Controller
 
             foreach ($orders as $order) {
                 $itemText = $order->items->map(function ($i) {
-                    $size = $i->cup_size ?? 'Reguler';
                     $name = $i->menu->name ?? '-';
-                    return "{$i->quantity}x {$name} ({$size})";
+                    $cat = $i->menu->category->name ?? '-';
+                    $sizeSuffix = $cat === 'Minuman' && $i->cup_size ? " ({$i->cup_size})" : '';
+                    return "{$i->quantity}x {$name} [{$cat}]{$sizeSuffix}";
                 })->implode(', ');
 
                 fputcsv($handle, [
@@ -90,18 +105,25 @@ class ReportController extends Controller
             }
 
             fputcsv($handle, []);
+            fputcsv($handle, ['REKAP PENJUALAN PER KATEGORI']);
+            fputcsv($handle, ['Kategori', 'Jumlah Terjual', 'Total Pendapatan (Rp)']);
+            foreach ($summary['categorySummary'] as $catName => $catData) {
+                fputcsv($handle, [$catName, $catData['qty'], $catData['revenue']]);
+            }
+
+            fputcsv($handle, []);
             fputcsv($handle, ['REKAP CUP TERJUAL PER UKURAN']);
             fputcsv($handle, ['Ukuran Cup', 'Jumlah Terjual']);
             foreach ($summary['cupsBySize'] as $size => $qty) {
                 fputcsv($handle, [$size, $qty]);
             }
-            fputcsv($handle, ['Total Cup', $summary['totalCups']]);
+            fputcsv($handle, ['Total Item', $summary['totalCups']]);
 
             fputcsv($handle, []);
             fputcsv($handle, ['LAPORAN MENU BEST SELLER']);
-            fputcsv($handle, ['Peringkat', 'Nama Menu', 'Total Cup Terjual', 'Total Pendapatan (Rp)']);
+            fputcsv($handle, ['Peringkat', 'Nama Menu', 'Kategori', 'Total Terjual', 'Total Pendapatan (Rp)']);
             foreach ($summary['bestSellers'] as $idx => $menu) {
-                fputcsv($handle, [$idx + 1, $menu['name'], $menu['total_qty'], $menu['total_revenue']]);
+                fputcsv($handle, [$idx + 1, $menu['name'], $menu['category'], $menu['total_qty'], $menu['total_revenue']]);
             }
 
             fclose($handle);

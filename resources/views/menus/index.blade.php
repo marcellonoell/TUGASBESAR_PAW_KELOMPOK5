@@ -14,21 +14,21 @@
         </button>
     </div>
 
-    <form method="GET" class="flex flex-wrap gap-3 mb-5">
+    <form method="GET" class="flex flex-wrap gap-3 mb-6">
         <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama menu..."
-            class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs w-56">
-        <select name="category_id" onchange="this.form.submit()" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+            class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs w-56 focus:border-[#16794F] focus:outline-none">
+        <select name="category_id" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
             <option value="">Semua Kategori</option>
             @foreach($categories as $cat)
                 <option value="{{ $cat->id }}" @selected(request('category_id') == $cat->id)>{{ $cat->name }}</option>
             @endforeach
         </select>
-        <select name="sort" onchange="this.form.submit()" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+        <select name="sort" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
             <option value="name_asc" @selected($sort === 'name_asc')>Nama A-Z</option>
             <option value="price_asc" @selected($sort === 'price_asc')>Harga Termurah</option>
             <option value="price_desc" @selected($sort === 'price_desc')>Harga Termahal</option>
         </select>
-        <button type="submit" class="rounded-lg bg-slate-800 text-white text-xs px-4 py-2 cursor-pointer">Filter</button>
+        <button type="submit" class="rounded-lg bg-slate-800 text-white text-xs font-semibold px-4 py-2 cursor-pointer">Filter</button>
     </form>
 
     <div class="bg-white rounded-2xl border border-[#E7E3DA] shadow-sm overflow-x-auto">
@@ -43,10 +43,10 @@
                     <th class="py-4 px-6 text-right">Aksi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-[#F3F0EA] text-sm">
+            <tbody class="divide-y divide-[#F3F0EA] text-xs">
                 @forelse($menus as $menu)
-                    <tr class="hover:bg-[#FAF9F6]">
-                        <td class="py-4 px-6 font-medium text-slate-800">
+                    <tr class="hover:bg-[#FAF9F6] transition">
+                        <td class="py-3.5 px-6 font-medium text-slate-800">
                             <div class="flex items-center gap-3">
                                 @if($menu->image)
                                     <img src="{{ asset('storage/' . $menu->image) }}" alt="{{ $menu->name }}"
@@ -61,18 +61,23 @@
                                 <span>{{ $menu->name }}</span>
                             </div>
                         </td>
-                        <td class="py-4 px-6 text-xs text-slate-500">{{ $menu->category->name ?? '-' }}</td>
-                        <td class="py-4 px-6 text-xs font-semibold text-slate-800">Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
-                        <td class="py-4 px-6 text-xs text-slate-600 font-mono">{{ $menu->recipe_note ?: '-' }}</td>
-                        <td class="py-4 px-6 text-xs">
+                        <td class="py-3.5 px-6 text-slate-500">{{ $menu->category->name ?? '-' }}</td>
+                        <td class="py-3.5 px-6 font-semibold text-slate-800 tabular-nums">
+                            <div>Rp {{ number_format($menu->price, 0, ',', '.') }}</div>
+                            @if(($menu->category->name ?? '') === 'Minuman')
+                                <div class="text-[11px] font-normal text-slate-400">Jumbo: Rp {{ number_format($menu->price + \App\Models\Menu::JUMBO_EXTRA_PRICE, 0, ',', '.') }}</div>
+                            @endif
+                        </td>
+                        <td class="py-3.5 px-6 text-slate-600">{{ $menu->recipe_note ?: '-' }}</td>
+                        <td class="py-3.5 px-6">
                             <span class="px-2.5 py-1 rounded-full font-medium {{ $menu->is_available ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
                                 {{ $menu->is_available ? 'Tersedia' : 'Habis' }}
                             </span>
                         </td>
-                        <td class="py-4 px-6 text-right">
+                        <td class="py-3.5 px-6 text-right">
                             <div class="inline-flex items-center gap-2">
                                 <button type="button"
-                                    onclick="openMenuModal('edit', {{ $menu->id }}, {{ $menu->category_id }}, @js($menu->name), {{ $menu->price }}, @js($menu->recipe_note ?? ''), {{ $menu->is_available ? 'true' : 'false' }}, @js($menu->image ? asset('storage/' . $menu->image) : ''))"
+                                    onclick="openMenuModal('edit', {{ $menu->id }}, {{ $menu->category_id }}, @js($menu->name), {{ $menu->price }}, @js($menu->description ?? ''), @js($menu->recipe_note ?? ''), {{ $menu->is_available ? 'true' : 'false' }}, @js($menu->image ? asset('storage/' . $menu->image) : ''))"
                                     class="text-xs font-medium text-slate-600 hover:text-[#16794F] px-2 py-1 cursor-pointer">Edit</button>
                                 <form action="{{ route('menus.destroy', $menu) }}" method="POST" data-confirm="Hapus menu '{{ $menu->name }}'?">
                                     @csrf
@@ -132,6 +137,10 @@
                     <input type="number" name="price" id="menuPrice" required min="500" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
                 </div>
                 <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Menu</label>
+                    <textarea name="description" id="menuDesc" rows="2" placeholder="Jelaskan menu ini dan isiannya (tampil di detail POS)" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"></textarea>
+                </div>
+                <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Takaran Standar Racikan</label>
                     <textarea name="recipe_note" id="menuRecipe" rows="2" placeholder="Contoh: Teh 150ml + Gula cair 30ml + Es penuh" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"></textarea>
                 </div>
@@ -170,7 +179,7 @@
                 document.getElementById('removeImageCheckbox').checked = false;
             }
         }
-        function openMenuModal(mode, id = null, catId = '', name = '', price = '', recipe = '', avail = true, imageUrl = '') {
+        function openMenuModal(mode, id = null, catId = '', name = '', price = '', desc = '', recipe = '', avail = true, imageUrl = '') {
             menuModal.classList.remove('hidden'); menuModal.classList.add('flex');
             const form = document.getElementById('menuForm');
             const removeWrapper = document.getElementById('removeImageWrapper');
@@ -183,6 +192,7 @@
                 document.getElementById('menuCat').value = catId;
                 document.getElementById('menuName').value = name;
                 document.getElementById('menuPrice').value = price;
+                document.getElementById('menuDesc').value = desc;
                 document.getElementById('menuRecipe').value = recipe;
                 document.getElementById('menuAvail').checked = avail;
                 setPreviewImage(imageUrl);
@@ -197,6 +207,7 @@
                 document.getElementById('menuMethod').value = 'POST';
                 document.getElementById('menuName').value = '';
                 document.getElementById('menuPrice').value = '';
+                document.getElementById('menuDesc').value = '';
                 document.getElementById('menuRecipe').value = '';
                 document.getElementById('menuAvail').checked = true;
                 setPreviewImage('');

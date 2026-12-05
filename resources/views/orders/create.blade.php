@@ -5,14 +5,14 @@
 @section('content')
     <div class="mb-6">
         <h1 class="font-serif-display text-2xl font-bold text-[#14281D]">Input Order (POS Kasir)</h1>
-        <p class="text-xs text-slate-500 mt-1">Pilih menu, cek takaran standar racikan, dan hitung kembalian otomatis</p>
+        <p class="text-xs text-slate-500 mt-1">Pilih menu, tekan gambar untuk melihat deskripsi, dan hitung kembalian otomatis</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 space-y-4">
+        <div class="lg:col-span-2 space-y-5">
             <div class="flex flex-col sm:flex-row gap-3">
                 <input type="text" id="posSearch" placeholder="Cari menu..." oninput="filterPosMenus()"
-                    class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs sm:w-56">
+                    class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs sm:w-56 focus:border-[#16794F] focus:outline-none">
                 <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
                     <button type="button" data-cat-btn="" onclick="selectPosCategory('')"
                         class="pos-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#12372A] text-white whitespace-nowrap cursor-pointer">
@@ -27,53 +27,73 @@
                 </div>
             </div>
 
-            <div id="posMenuGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div id="posMenuGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 @foreach($menus as $menu)
+                    @php
+                        $imageUrl = $menu->image ? asset('storage/' . $menu->image) : '';
+                        $isDrink = ($menu->category->name ?? '') === 'Minuman';
+                        $jumboPrice = $menu->price + \App\Models\Menu::JUMBO_EXTRA_PRICE;
+                    @endphp
                     <div data-pos-card data-name="{{ strtolower($menu->name) }}" data-category="{{ $menu->category_id }}"
-                        class="bg-white rounded-2xl border border-[#E7E3DA] p-3.5 flex flex-col justify-between shadow-sm hover:border-[#16794F]/40 hover:shadow transition-all">
+                        class="bg-white rounded-2xl border border-[#E7E3DA] p-5 flex flex-col justify-between shadow-sm hover:border-[#16794F]/40 hover:shadow transition-all">
                         <div>
-                            @if($menu->image)
-                                <img src="{{ asset('storage/' . $menu->image) }}" alt="{{ $menu->name }}"
-                                    class="w-full aspect-square object-cover rounded-xl mb-3 border border-[#E7E3DA]">
-                            @else
-                                <div class="w-full aspect-square rounded-xl mb-3 bg-[#F8F6F1] border border-[#E7E3DA] flex items-center justify-center text-slate-300">
-                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                            <button type="button"
+                                onclick="openMenuDetailModal(@js($menu->name), @js($menu->category->name ?? '-'), {{ $menu->price }}, {{ $isDrink ? $jumboPrice : 'null' }}, @js($menu->description ?? ''), @js($imageUrl))"
+                                title="Lihat deskripsi {{ $menu->name }}"
+                                class="group relative w-full aspect-square rounded-xl mb-3.5 overflow-hidden bg-[#F8F6F1] border border-[#E7E3DA] block cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#16794F]/40">
+                                @if($imageUrl)
+                                    <img src="{{ $imageUrl }}" alt="{{ $menu->name }}"
+                                        class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
+                                @else
+                                    <div class="w-full h-full flex items-center justify-center text-slate-300 group-hover:text-[#16794F]/60 transition-colors">
+                                        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                                        </svg>
+                                    </div>
+                                @endif
+                                <span class="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/90 backdrop-blur-xs px-2.5 py-1 text-[10px] font-semibold text-[#14281D] shadow-sm border border-[#E7E3DA] opacity-85 group-hover:opacity-100 transition">
+                                    <svg class="w-3 h-3 text-[#16794F]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                </div>
-                            @endif
-                            <span class="text-[10px] font-semibold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                                    Detail
+                                </span>
+                            </button>
+
+                            <span class="inline-block text-[10px] font-semibold uppercase tracking-wide text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
                                 {{ $menu->category->name ?? '-' }}
                             </span>
-                            <h3 class="mt-2 font-semibold text-slate-800 text-sm">{{ $menu->name }}</h3>
-                            <p class="text-xs font-bold text-[#16794F] mt-0.5">Rp {{ number_format($menu->price, 0, ',', '.') }}</p>
-                            @if($menu->recipe_note)
-                                <p class="mt-2 text-[11px] font-mono text-slate-500 bg-[#F8F6F1] rounded px-2 py-1">
-                                    Takaran: {{ $menu->recipe_note }}
-                                </p>
-                            @endif
-                            <div class="mt-3">
-                                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Ukuran Cup</p>
-                                <div class="grid grid-cols-3 gap-1.5" data-size-group="{{ $menu->id }}">
-                                    @foreach(['Small', 'Reguler', 'Large'] as $size)
+                            <h3 class="mt-2 font-semibold text-slate-800 text-sm leading-snug line-clamp-1">{{ $menu->name }}</h3>
+                            <p id="menuPriceDisplay-{{ $menu->id }}" class="text-sm font-bold text-[#16794F] mt-1 tabular-nums">
+                                Rp {{ number_format($menu->price, 0, ',', '.') }}
+                            </p>
+
+                            @if($isDrink)
+                                <div class="mt-3.5">
+                                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Ukuran Cup</p>
+                                    <div class="grid grid-cols-2 gap-1.5" data-size-group="{{ $menu->id }}">
                                         <button type="button"
-                                            onclick="selectCupSize({{ $menu->id }}, '{{ $size }}', this)"
-                                            class="size-btn py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer {{ $size === 'Reguler' ? 'bg-[#12372A] text-white border-[#12372A]' : 'bg-white text-slate-600 border-[#E7E3DA] hover:border-[#16794F]' }}">
-                                            {{ $size }}
+                                            onclick="selectCupSize({{ $menu->id }}, 'Regular', {{ $menu->price }}, this)"
+                                            class="size-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-[#12372A] text-white border-[#12372A]">
+                                            Regular
                                         </button>
-                                    @endforeach
+                                        <button type="button"
+                                            onclick="selectCupSize({{ $menu->id }}, 'Jumbo', {{ $jumboPrice }}, this)"
+                                            class="size-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-white text-slate-600 border-[#E7E3DA] hover:border-[#16794F]">
+                                            Jumbo
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
+                            @endif
                         </div>
                         <button type="button"
-                            onclick="addToCart({{ $menu->id }}, @js($menu->name), {{ $menu->price }}, @js($menu->recipe_note ?? ''))"
-                            class="mt-3 w-full rounded-lg bg-[#16794F] hover:bg-[#126240] text-white text-xs font-semibold py-2 cursor-pointer">
+                            onclick="addToCart({{ $menu->id }}, @js($menu->name), {{ $menu->price }}, {{ $isDrink ? 'true' : 'false' }})"
+                            class="mt-4 w-full rounded-lg bg-[#16794F] hover:bg-[#126240] text-white text-xs font-semibold py-2.5 transition cursor-pointer">
                             + Tambah ke Keranjang
                         </button>
                     </div>
                 @endforeach
             </div>
-            <p id="posEmptyState" class="hidden py-10 text-center text-xs text-slate-400 bg-white rounded-2xl border border-[#E7E3DA]">
+            <p id="posEmptyState" class="hidden py-10 text-center text-xs text-slate-400 bg-white rounded-2xl border border-[#E7E3DA] shadow-sm">
                 Menu tidak ditemukan untuk filter ini.
             </p>
         </div>
@@ -129,7 +149,7 @@
 
                     <div id="qrisInfo" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 space-y-1">
                         <p class="font-semibold">Pembayaran Non-Tunai (QRIS)</p>
-                        <p class="text-[11px] text-emerald-700">Nominal otomatis sesuai Total Bayar (<span id="qrisTotalText" class="font-bold">Rp 0</span>). Pastikan pelanggan sudah scan &amp; berhasil bayar sebelum memproses order.</p>
+                        <p class="text-[11px] text-emerald-700">Nominal otomatis sesuai Total Bayar (<span id="qrisTotalText" class="font-bold">Rp 0</span>). Pesanan akan masuk dengan status <span class="font-semibold">Menunggu Konfirmasi</span> sampai pembayaran dikonfirmasi.</p>
                     </div>
                 </div>
 
@@ -141,11 +161,93 @@
         </div>
     </div>
 
+    <div id="menuDetailModal" onclick="if (event.target === this) closeMenuDetailModal()"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]">
+        <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#E7E3DA] space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span id="detailMenuCategory" class="inline-block text-[10px] font-semibold uppercase tracking-wide text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded"></span>
+                    <h3 id="detailMenuName" class="font-serif-display text-xl font-bold text-[#14281D] mt-1.5"></h3>
+                </div>
+                <button type="button" onclick="closeMenuDetailModal()"
+                    class="w-8 h-8 rounded-lg border border-[#E7E3DA] text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center justify-center text-sm cursor-pointer">
+                    &times;
+                </button>
+            </div>
+
+            <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#F8F6F1] border border-[#E7E3DA] flex items-center justify-center">
+                <img id="detailMenuImage" src="" alt="" class="hidden w-full h-full object-cover">
+                <div id="detailMenuPlaceholder" class="text-slate-300 flex flex-col items-center gap-1.5">
+                    <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                    </svg>
+                    <span class="text-[11px] text-slate-400">Belum ada foto</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+                <span class="text-xs font-medium text-slate-500">Harga</span>
+                <span id="detailMenuPrice" class="text-base font-bold text-[#16794F] tabular-nums"></span>
+            </div>
+
+            <div class="rounded-xl bg-[#F8F6F1] border border-[#E7E3DA] p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Deskripsi Menu</p>
+                <p id="detailMenuDesc" class="text-xs text-slate-700 leading-relaxed"></p>
+            </div>
+
+            <div class="flex justify-end pt-1">
+                <button type="button" onclick="closeMenuDetailModal()"
+                    class="rounded-lg bg-[#12372A] hover:bg-[#0d281e] text-white text-xs font-semibold px-5 py-2.5 cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
+        const JUMBO_EXTRA_PRICE = {{ \App\Models\Menu::JUMBO_EXTRA_PRICE }};
         let cart = {};
         let selectedCategory = '';
         let selectedSizes = {};
         let paymentMethod = 'tunai';
+
+        function openMenuDetailModal(name, category, regularPrice, jumboPrice, desc, imageUrl) {
+            const modal = document.getElementById('menuDetailModal');
+            document.getElementById('detailMenuName').textContent = name;
+            document.getElementById('detailMenuCategory').textContent = category;
+            document.getElementById('detailMenuPrice').textContent = jumboPrice !== null
+                ? `Regular ${formatRp(regularPrice)} · Jumbo ${formatRp(jumboPrice)}`
+                : formatRp(regularPrice);
+            document.getElementById('detailMenuDesc').textContent = desc && desc.trim() !== ''
+                ? desc
+                : 'Belum ada deskripsi untuk menu ini.';
+
+            const img = document.getElementById('detailMenuImage');
+            const placeholder = document.getElementById('detailMenuPlaceholder');
+            if (imageUrl) {
+                img.src = imageUrl;
+                img.alt = name;
+                img.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+            } else {
+                img.src = '';
+                img.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMenuDetailModal() {
+            const modal = document.getElementById('menuDetailModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeMenuDetailModal();
+        });
 
         function setPaymentMethod(method) {
             paymentMethod = method;
@@ -176,15 +278,19 @@
             renderCart();
         }
 
-        function selectCupSize(menuId, size, btn) {
+        function selectCupSize(menuId, size, sizePrice, btn) {
             selectedSizes[menuId] = size;
+            const priceEl = document.getElementById(`menuPriceDisplay-${menuId}`);
+            if (priceEl) {
+                priceEl.textContent = formatRp(sizePrice);
+            }
             const group = btn.closest(`[data-size-group="${menuId}"]`);
             if (group) {
                 group.querySelectorAll('.size-btn').forEach((el) => {
                     const active = el === btn;
                     el.className = active
-                        ? 'size-btn py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-[#12372A] text-white border-[#12372A]'
-                        : 'size-btn py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-white text-slate-600 border-[#E7E3DA] hover:border-[#16794F]';
+                        ? 'size-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-[#12372A] text-white border-[#12372A]'
+                        : 'size-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer bg-white text-slate-600 border-[#E7E3DA] hover:border-[#16794F]';
                 });
             }
         }
@@ -216,10 +322,11 @@
 
         function formatRp(num) { return 'Rp ' + Number(num).toLocaleString('id-ID'); }
 
-        function addToCart(id, name, price, recipe) {
-            const size = selectedSizes[id] || 'Reguler';
-            const key = `${id}_${size}`;
-            if (!cart[key]) cart[key] = { key, id, size, name, price, recipe, qty: 0 };
+        function addToCart(id, name, basePrice, isDrink) {
+            const size = isDrink ? (selectedSizes[id] || 'Regular') : '';
+            const unitPrice = isDrink && size === 'Jumbo' ? basePrice + JUMBO_EXTRA_PRICE : basePrice;
+            const key = isDrink ? `${id}_${size}` : `${id}_food`;
+            if (!cart[key]) cart[key] = { key, id, size, name, price: unitPrice, qty: 0 };
             cart[key].qty += 1;
             renderCart();
         }
@@ -255,9 +362,8 @@
                 total += sub;
                 html += `<div class="flex justify-between items-start gap-2">
                     <div>
-                        <p class="font-semibold text-slate-800">${item.name} <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-[#16794F]">${item.size}</span></p>
-                        ${item.recipe ? `<p class="text-[10px] font-mono text-slate-500">${item.recipe}</p>` : ''}
-                        <p class="text-[11px] text-[#16794F]">${formatRp(sub)}</p>
+                        <p class="font-semibold text-slate-800">${item.name} ${item.size ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-[#16794F]">${item.size}</span>` : ''}</p>
+                        <p class="text-[11px] text-[#16794F] tabular-nums">${formatRp(sub)}</p>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <button type="button" onclick="updateQty('${item.key}', -1)" class="w-6 h-6 rounded bg-slate-100 font-bold cursor-pointer">-</button>

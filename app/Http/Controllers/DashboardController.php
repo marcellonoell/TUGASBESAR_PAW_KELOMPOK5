@@ -48,19 +48,23 @@ class DashboardController extends Controller
 
         $cupsSold = OrderItem::whereHas('order', function ($q) use ($startDate) {
             $q->where('created_at', '>=', $startDate)->where('status', 'selesai');
+        })->whereHas('menu.category', function ($q) {
+            $q->where('name', 'Minuman');
         })->sum('quantity');
 
         $cupSizeCounts = OrderItem::select('cup_size', DB::raw('SUM(quantity) as total'))
             ->whereHas('order', function ($q) use ($startDate) {
                 $q->where('created_at', '>=', $startDate)->where('status', 'selesai');
             })
+            ->whereHas('menu.category', function ($q) {
+                $q->where('name', 'Minuman');
+            })
             ->groupBy('cup_size')
             ->pluck('total', 'cup_size');
 
         $cupsBySize = [
-            'Large' => (int) ($cupSizeCounts['Large'] ?? 0),
-            'Reguler' => (int) ($cupSizeCounts['Reguler'] ?? 0),
-            'Small' => (int) ($cupSizeCounts['Small'] ?? 0),
+            'Regular' => (int) ($cupSizeCounts['Regular'] ?? 0),
+            'Jumbo' => (int) ($cupSizeCounts['Jumbo'] ?? 0),
         ];
 
         $pendingOrdersCount = Order::whereIn('status', ['menunggu_konfirmasi', 'diproses'])->count();
@@ -76,6 +80,8 @@ class DashboardController extends Controller
 
         $prevCupsSold = OrderItem::whereHas('order', function ($q) use ($prevStart, $prevEnd) {
             $q->whereBetween('created_at', [$prevStart, $prevEnd])->where('status', 'selesai');
+        })->whereHas('menu.category', function ($q) {
+            $q->where('name', 'Minuman');
         })->sum('quantity');
 
         $calcGrowth = function ($current, $previous) {
@@ -98,6 +104,8 @@ class DashboardController extends Controller
             $date = $now->copy()->subDays($i);
             $qty = (int) OrderItem::whereHas('order', function ($q) use ($date) {
                 $q->whereDate('created_at', $date->toDateString())->where('status', 'selesai');
+            })->whereHas('menu.category', function ($q) {
+                $q->where('name', 'Minuman');
             })->sum('quantity');
 
             if ($qty > $maxDailyCups) {
@@ -116,7 +124,7 @@ class DashboardController extends Controller
             ->whereHas('order', function ($q) use ($startDate) {
                 $q->where('created_at', '>=', $startDate)->where('status', 'selesai');
             })
-            ->with('menu')
+            ->with('menu.category')
             ->groupBy('menu_id')
             ->orderByDesc('total_qty')
             ->limit(5)

@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Menu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class MenuController extends Controller
 {
@@ -31,7 +32,7 @@ class MenuController extends Controller
         };
 
         $menus = $query->get();
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::whereIn('name', Category::ALLOWED_NAMES)->orderBy('name')->get();
 
         return view('menus.index', compact('menus', 'categories', 'sort'));
     }
@@ -89,9 +90,13 @@ class MenuController extends Controller
     private function validateMenu(Request $request): array
     {
         $validated = $request->validate([
-            'category_id' => ['required', 'exists:categories,id'],
+            'category_id' => [
+                'required',
+                Rule::exists('categories', 'id')->whereIn('name', Category::ALLOWED_NAMES),
+            ],
             'name' => ['required', 'string', 'max:100'],
             'price' => ['required', 'integer', 'min:500'],
+            'description' => ['nullable', 'string'],
             'recipe_note' => ['nullable', 'string'],
             'is_available' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],

@@ -15,7 +15,7 @@ class OrderController extends Controller
 
     public function index(Request $request)
     {
-        $query = Order::with(['user', 'items.menu'])->latest();
+        $query = Order::with(['user', 'items.menu.category'])->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -36,7 +36,7 @@ class OrderController extends Controller
 
     public function create()
     {
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::whereIn('name', Category::ALLOWED_NAMES)->orderBy('name')->get();
         $menus = Menu::with('category')->where('is_available', true)->orderBy('name')->get();
 
         return view('orders.create', compact('categories', 'menus'));
@@ -50,7 +50,7 @@ class OrderController extends Controller
             'cash_received' => ['nullable', 'integer', 'min:0'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.menu_id' => ['required', 'exists:menus,id'],
-            'items.*.cup_size' => ['required', 'in:Large,Reguler,Small'],
+            'items.*.cup_size' => ['nullable', 'in:Regular,Jumbo'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
         ], [
             'items.required' => 'Pilih minimal 1 menu sebelum memproses pesanan.',
@@ -61,14 +61,18 @@ class OrderController extends Controller
         $preparedItems = [];
 
         foreach ($validated['items'] as $item) {
-            $menu = Menu::findOrFail($item['menu_id']);
-            $subtotal = $menu->price * $item['quantity'];
+            $menu = Menu::with('category')->findOrFail($item['menu_id']);
+            $cupSize = $menu->isDrink()
+                ? (($item['cup_size'] ?? 'Regular') === 'Jumbo' ? 'Jumbo' : 'Regular')
+                : null;
+            $unitPrice = $menu->priceForSize($cupSize);
+            $subtotal = $unitPrice * $item['quantity'];
             $totalAmount += $subtotal;
             $preparedItems[] = [
                 'menu_id' => $menu->id,
-                'cup_size' => $item['cup_size'],
+                'cup_size' => $cupSize,
                 'quantity' => $item['quantity'],
-                'unit_price' => $menu->price,
+                'unit_price' => $unitPrice,
                 'subtotal' => $subtotal,
             ];
         }
@@ -84,7 +88,7 @@ class OrderController extends Controller
 
         $changeAmount = $isQris ? 0 : ($cashReceived - $totalAmount);
 
-        DB::transaction(function () use ($request, $validated, $totalAmount, $cashReceived, $changeAmount, $preparedItems) {
+        DB::transaction(function () use ($request, $validated, $isQris, $totalAmount, $cashReceived, $changeAmount, $preparedItems) {
             $countToday = Order::whereDate('created_at', now()->toDateString())->count() + 1;
             $invoiceCode = 'CLT-' . now()->format('Ymd') . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
 
@@ -96,7 +100,7 @@ class OrderController extends Controller
                 'total_amount' => $totalAmount,
                 'cash_received' => $cashReceived,
                 'change_amount' => $changeAmount,
-                'status' => 'diproses',
+                'status' => $isQris ? 'menunggu_konfirmasi' : 'diproses',
             ]);
 
             foreach ($preparedItems as $row) {
@@ -111,7 +115,11 @@ class OrderController extends Controller
             }
         });
 
-        return redirect()->route('orders.index')->with('success', 'Pesanan berhasil disimpan. Kembalian: Rp ' . number_format($changeAmount, 0, ',', '.'));
+        $message = $isQris
+            ? 'Pesanan QRIS berhasil disimpan dan menunggu konfirmasi pembayaran.'
+            : 'Pesanan berhasil disimpan. Kembalian: Rp ' . number_format($changeAmount, 0, ',', '.');
+
+        return redirect()->route('orders.index')->with('success', $message);
     }
 
     public function updateStatus(Request $request, Order $order)
