@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
+    // Menampilkan daftar seluruh akun pengguna
     public function index()
     {
         $users = User::orderBy('role')->orderBy('name')->get();
