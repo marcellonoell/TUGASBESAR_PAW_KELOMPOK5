@@ -8,6 +8,7 @@ class StockMovement extends Model
 {
     protected $fillable = ['raw_material_id', 'user_id', 'type', 'quantity', 'notes'];
 
+    // Bahan baku yang mengalami perubahan stok
     public function rawMaterial()
     {
         return $this->belongsTo(RawMaterial::class);
