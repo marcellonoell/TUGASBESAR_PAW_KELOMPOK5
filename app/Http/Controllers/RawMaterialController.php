@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 
 class RawMaterialController extends Controller
 {
+    // Menampilkan daftar bahan baku beserta filter status stok menipis
     public function index(Request $request)
     {
         $query = RawMaterial::query();
