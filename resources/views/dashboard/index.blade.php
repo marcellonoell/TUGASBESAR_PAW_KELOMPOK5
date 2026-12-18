@@ -4,7 +4,16 @@
 
 @section('content')
     {{-- Header & Filter Periode --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    @php
+        $periodRanges = [
+            'today' => 'Hari ini',
+            '7d' => '7 hari',
+            '30d' => '30 hari',
+        ];
+        $activeRange = array_key_exists($range, $periodRanges) ? $range : 'today';
+    @endphp
+
+    <div class="flex flex-col sm:flex-row md:flex-col lg:flex-row sm:items-center md:items-start lg:items-center justify-between gap-4 mb-6">
         <div>
             <h1 class="font-serif-display text-2xl font-bold text-[#14281D]">Selamat datang kembali</h1>
             <p class="text-xs text-slate-500 mt-1">
@@ -12,20 +21,18 @@
             </p>
         </div>
 
-        <div class="inline-flex items-center rounded-xl bg-white border border-[#E7E3DA] p-1 shadow-sm self-start">
-            <a href="{{ route('dashboard', ['range' => 'today']) }}"
-                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition {{ $range === 'today' ? 'bg-[#173B2D] text-white' : 'text-slate-600 hover:text-[#14281D]' }}">
-                Hari ini
-            </a>
-            <a href="{{ route('dashboard', ['range' => '7d']) }}"
-                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition {{ $range === '7d' ? 'bg-[#173B2D] text-white' : 'text-slate-600 hover:text-[#14281D]' }}">
-                7 hari
-            </a>
-            <a href="{{ route('dashboard', ['range' => '30d']) }}"
-                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition {{ $range === '30d' ? 'bg-[#173B2D] text-white' : 'text-slate-600 hover:text-[#14281D]' }}">
-                30 hari
-            </a>
-        </div>
+        <nav aria-label="Filter periode dashboard"
+            class="w-full sm:w-auto md:w-full lg:w-auto grid grid-cols-3 sm:inline-flex md:grid lg:inline-flex items-center gap-1 rounded-xl bg-white border border-[#E7E3DA] p-1 shadow-sm shrink-0">
+            @foreach($periodRanges as $key => $label)
+                @php $isActive = $activeRange === $key; @endphp
+                <a href="{{ route('dashboard', ['range' => $key]) }}"
+                    @if($isActive) aria-current="page" @endif
+                    data-range-tab
+                    class="text-center whitespace-nowrap px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16794F]/40 {{ $isActive ? 'bg-[#173B2D] text-white shadow-sm' : 'text-slate-600 hover:text-[#14281D] hover:bg-[#F8F6F1]' }}">
+                    {{ $label }}
+                </a>
+            @endforeach
+        </nav>
     </div>
 
     {{-- Baris 1: 4 Kartu KPI --}}
@@ -195,4 +202,22 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.querySelectorAll('[data-range-tab]').forEach((tab) => {
+            tab.addEventListener('click', (event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return;
+                }
+
+                document.querySelectorAll('[data-range-tab]').forEach((item) => {
+                    item.classList.remove('bg-[#173B2D]', 'text-white', 'shadow-sm');
+                    item.classList.add('text-slate-600', 'hover:text-[#14281D]', 'hover:bg-[#F8F6F1]');
+                });
+
+                tab.classList.remove('text-slate-600', 'hover:text-[#14281D]', 'hover:bg-[#F8F6F1]');
+                tab.classList.add('bg-[#173B2D]', 'text-white', 'shadow-sm');
+            });
+        });
+    </script>
 @endsection
