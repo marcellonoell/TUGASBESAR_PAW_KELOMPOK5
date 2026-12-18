@@ -116,7 +116,7 @@
                 <div class="space-y-3 text-sm">
                     <div class="flex justify-between font-bold text-[#14281D]">
                         <span>Total Bayar</span>
-                        <span id="totalDisplay">Rp 0</span>
+                        <span id="totalDisplay" class="tabular-nums">Rp 0</span>
                     </div>
 
                     <div>
@@ -142,7 +142,7 @@
                         </div>
                         <div class="flex justify-between text-xs font-semibold text-[#16794F]">
                             <span>Kembalian (Otomatis)</span>
-                            <span id="changeDisplay">Rp 0</span>
+                            <span id="changeDisplay" class="tabular-nums">Rp 0</span>
                         </div>
                         <p id="cashWarning" class="hidden text-[11px] text-red-600 font-medium"></p>
                     </div>
