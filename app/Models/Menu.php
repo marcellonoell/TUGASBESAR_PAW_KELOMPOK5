@@ -16,6 +16,7 @@ class Menu extends Model
         return ['is_available' => 'boolean'];
     }
 
+    // Kategori induk dari menu ini
     public function category()
     {
         return $this->belongsTo(Category::class);
