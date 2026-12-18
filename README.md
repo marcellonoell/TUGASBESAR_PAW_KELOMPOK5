@@ -4,7 +4,7 @@ Aplikasi Point of Sale (POS) dan manajemen inventaris bahan baku berbasis web me
 
 ## Anggota Kelompok 5
 - **Abduraziq Anwar**
-- **Cindy Putri**
+- **Cindy Putri Cahyaningrum**
 - **Dwi Nur Agustin**
 - **Jibran Novryan Aliftra**
 - **Marcello Damarius Noell**
@@ -24,3 +24,6 @@ Aplikasi Point of Sale (POS) dan manajemen inventaris bahan baku berbasis web me
 4. Jalankan `php artisan key:generate`
 5. Jalankan `php artisan migrate:fresh --seed`
 6. Jalankan server: `php artisan serve`
+
+### Catatan Tambahan
+- Jalankan `php artisan storage:link` agar foto menu yang diunggah dapat tampil di katalog dan POS.
