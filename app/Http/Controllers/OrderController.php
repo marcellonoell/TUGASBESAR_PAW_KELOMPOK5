@@ -124,12 +124,41 @@ class OrderController extends Controller
 
     public function updateStatus(Request $request, Order $order)
     {
+        $nextStatusMap = [
+            'menunggu_konfirmasi' => 'diproses',
+            'diproses' => 'selesai',
+        ];
+
         $validated = $request->validate([
-            'status' => ['required', 'in:menunggu_konfirmasi,diproses,selesai,dibatalkan'],
+            'action' => ['nullable', 'in:advance,cancel'],
+            'status' => ['nullable', 'in:menunggu_konfirmasi,diproses,selesai,dibatalkan'],
         ]);
 
-        $order->update(['status' => $validated['status']]);
+        $action = $validated['action'] ?? null;
+        $requestedStatus = $validated['status'] ?? null;
 
-        return redirect()->route('orders.index')->with('success', "Status pesanan {$order->invoice_code} diperbarui.");
+        if ($action === 'cancel' || $requestedStatus === 'dibatalkan') {
+            if (!array_key_exists($order->status, $nextStatusMap)) {
+                return redirect()->route('orders.index')
+                    ->with('error', "Pesanan {$order->invoice_code} sudah final dan tidak dapat dibatalkan.");
+            }
+
+            $order->update(['status' => 'dibatalkan']);
+
+            return redirect()->route('orders.index')
+                ->with('success', "Pesanan {$order->invoice_code} berhasil dibatalkan.");
+        }
+
+        $nextStatus = $nextStatusMap[$order->status] ?? null;
+
+        if (!$nextStatus || ($requestedStatus && $requestedStatus !== $nextStatus)) {
+            return redirect()->route('orders.index')
+                ->with('error', "Status pesanan {$order->invoice_code} tidak dapat diubah mundur atau sudah final.");
+        }
+
+        $order->update(['status' => $nextStatus]);
+
+        return redirect()->route('orders.index')
+            ->with('success', "Status pesanan {$order->invoice_code} diperbarui menjadi " . str_replace('_', ' ', $nextStatus) . '.');
     }
 }

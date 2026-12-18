@@ -61,24 +61,48 @@
                                 {{ strtoupper($order->payment_method ?? 'tunai') }}
                             </span>
                         </td>
-                        <td class="py-3.5 px-6">
+                        <td class="py-3.5 px-6 whitespace-nowrap">
                             <span class="px-2.5 py-1 rounded-full font-semibold capitalize
                                 {{ $order->status === 'selesai' ? 'bg-emerald-50 text-emerald-700' : ($order->status === 'dibatalkan' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700') }}">
                                 {{ str_replace('_', ' ', $order->status) }}
                             </span>
                         </td>
-                        <td class="py-3.5 px-6 text-right">
-                            <form action="{{ route('orders.status', $order) }}" method="POST" class="inline-flex gap-1.5">
-                                @csrf
-                                @method('PATCH')
-                                <select name="status" class="rounded border border-slate-200 px-2 py-1 text-xs">
-                                    <option value="menunggu_konfirmasi" @selected($order->status === 'menunggu_konfirmasi')>Menunggu</option>
-                                    <option value="diproses" @selected($order->status === 'diproses')>Diproses</option>
-                                    <option value="selesai" @selected($order->status === 'selesai')>Selesai</option>
-                                    <option value="dibatalkan" @selected($order->status === 'dibatalkan')>Dibatalkan</option>
-                                </select>
-                                <button type="submit" class="rounded bg-slate-800 text-white px-2.5 py-1 text-xs cursor-pointer">Update</button>
-                            </form>
+                        <td class="py-3.5 px-6 text-right whitespace-nowrap">
+                            @php
+                                $nextActionLabel = match ($order->status) {
+                                    'menunggu_konfirmasi' => 'Update → Diproses',
+                                    'diproses' => 'Update → Selesai',
+                                    default => null,
+                                };
+                            @endphp
+
+                            @if($nextActionLabel)
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    <form action="{{ route('orders.status', $order) }}" method="POST" class="inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="action" value="advance">
+                                        <button type="submit"
+                                            class="rounded-lg bg-[#16794F] hover:bg-[#126240] text-white font-semibold px-3 py-1.5 text-xs transition active:scale-[0.98] cursor-pointer">
+                                            {{ $nextActionLabel }}
+                                        </button>
+                                    </form>
+                                    <form action="{{ route('orders.status', $order) }}" method="POST" class="inline"
+                                        onsubmit="return confirm('Batalkan pesanan {{ $order->invoice_code }}?')">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="action" value="cancel">
+                                        <button type="submit"
+                                            class="rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-semibold px-3 py-1.5 text-xs transition active:scale-[0.98] cursor-pointer">
+                                            Batalkan
+                                        </button>
+                                    </form>
+                                </div>
+                            @else
+                                <span class="text-xs font-medium text-slate-400">
+                                    {{ $order->status === 'selesai' ? 'Selesai' : 'Dibatalkan' }}
+                                </span>
+                            @endif
                         </td>
                     </tr>
                 @empty
