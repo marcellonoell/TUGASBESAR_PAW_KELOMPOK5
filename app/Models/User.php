@@ -13,7 +13,6 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'email', 'password', 'role'];
 
-    // Menyembunyikan password dan remember_token
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
@@ -23,7 +22,8 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
-
+    // Relasi satu user ke banyak transaksi order
+    
     public function orders()
     {
         return $this->hasMany(Order::class);
