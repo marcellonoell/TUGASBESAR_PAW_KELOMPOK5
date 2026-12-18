@@ -10,11 +10,11 @@
         </div>
         <div class="flex gap-2">
             <a href="{{ route('reports.csv', ['start_date' => $startDate, 'end_date' => $endDate]) }}"
-                class="rounded-lg border border-[#16794F] text-[#16794F] hover:bg-emerald-50 text-xs font-semibold px-4 py-2">
+                title="Unduh laporan format CSV" class="rounded-lg border border-[#16794F] text-[#16794F] hover:bg-emerald-50 text-xs font-semibold px-4 py-2">
                 Export CSV
             </a>
             <a href="{{ route('reports.pdf', ['start_date' => $startDate, 'end_date' => $endDate]) }}" target="_blank"
-                class="rounded-lg bg-[#16794F] hover:bg-[#126240] text-white text-xs font-semibold px-4 py-2">
+                title="Buka tampilan cetak PDF" class="rounded-lg bg-[#16794F] hover:bg-[#126240] text-white text-xs font-semibold px-4 py-2">
                 Cetak / Export PDF
             </a>
         </div>
