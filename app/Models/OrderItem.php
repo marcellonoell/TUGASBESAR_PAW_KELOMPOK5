@@ -8,6 +8,7 @@ class OrderItem extends Model
 {
     protected $fillable = ['order_id', 'menu_id', 'cup_size', 'quantity', 'unit_price', 'subtotal'];
 
+    // Induk transaksi order dari item pesanan
     public function order()
     {
         return $this->belongsTo(Order::class);
