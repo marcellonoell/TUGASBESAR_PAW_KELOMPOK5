@@ -48,11 +48,11 @@
                         <td class="py-3.5 px-6 text-right">
                             <div class="inline-flex items-center gap-2">
                                 <button type="button" onclick="openRmModal('edit', {{ $rm->id }}, @js($rm->name), @js($rm->unit), {{ $rm->stock }}, {{ $rm->min_stock }})"
-                                    class="text-xs font-medium text-slate-600 hover:text-[#16794F] px-2 py-1 cursor-pointer">Edit</button>
+                                    title="Edit bahan baku" class="text-xs font-medium text-slate-600 hover:text-[#16794F] px-2 py-1 cursor-pointer">Edit</button>
                                 <form action="{{ route('raw-materials.destroy', $rm) }}" method="POST" onsubmit="return confirm('Hapus bahan baku ini?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-xs font-medium text-red-600 px-2 py-1 cursor-pointer">Hapus</button>
+                                    <button type="submit" title="Hapus bahan baku" class="text-xs font-medium text-red-600 px-2 py-1 cursor-pointer">Hapus</button>
                                 </form>
                             </div>
                         </td>
