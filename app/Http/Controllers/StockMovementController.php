@@ -28,6 +28,7 @@ class StockMovementController extends Controller
         return view('stock_movements.index', compact('materials', 'movements'));
     }
 
+    // Mencatat mutasi masuk/keluar dan memperbarui stok bahan baku otomatis
     public function store(Request $request)
     {
         $validated = $request->validate([
