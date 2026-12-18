@@ -22,7 +22,7 @@
                 </div>
             </div>
 
-            <nav class="px-3 py-4 space-y-5 text-sm">
+            <nav aria-label="Navigasi Utama" class="px-3 py-4 space-y-5 text-sm">
                 @if(auth()->user()->role === 'owner')
                 <div>
                     <p class="px-3 mb-1.5 text-[10px] font-semibold tracking-wider text-emerald-300/60 uppercase">Utama</p>
