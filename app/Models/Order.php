@@ -17,6 +17,7 @@ class Order extends Model
         'status',
     ];
 
+    // Kasir atau owner yang mencatat order
     public function user()
     {
         return $this->belongsTo(User::class);
