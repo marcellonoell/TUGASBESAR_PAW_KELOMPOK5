@@ -78,11 +78,11 @@
                             <div class="inline-flex items-center gap-2">
                                 <button type="button"
                                     onclick="openMenuModal('edit', {{ $menu->id }}, {{ $menu->category_id }}, @js($menu->name), {{ $menu->price }}, @js($menu->description ?? ''), @js($menu->recipe_note ?? ''), {{ $menu->is_available ? 'true' : 'false' }}, @js($menu->image ? asset('storage/' . $menu->image) : ''))"
-                                    class="text-xs font-medium text-slate-600 hover:text-[#16794F] px-2 py-1 cursor-pointer">Edit</button>
+                                    title="Edit menu" class="text-xs font-medium text-slate-600 hover:text-[#16794F] px-2 py-1 cursor-pointer">Edit</button>
                                 <form action="{{ route('menus.destroy', $menu) }}" method="POST" data-confirm="Hapus menu '{{ $menu->name }}'?">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-xs font-medium text-red-600 px-2 py-1 cursor-pointer">Hapus</button>
+                                    <button type="submit" title="Hapus menu" class="text-xs font-medium text-red-600 px-2 py-1 cursor-pointer">Hapus</button>
                                 </form>
                             </div>
                         </td>
