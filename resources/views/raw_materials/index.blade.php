@@ -76,7 +76,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Satuan (gram / ml / pcs)</label>
-                    <input type="text" name="unit" id="rmUnit" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                    <input type="text" name="unit" id="rmUnit" required placeholder="Contoh: gram, ml, pcs" autocomplete="off" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
