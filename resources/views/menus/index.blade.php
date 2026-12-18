@@ -15,7 +15,7 @@
     </div>
 
     <form method="GET" class="flex flex-wrap gap-3 mb-6">
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama menu..."
+        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama menu..." aria-label="Cari nama menu"
             class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs w-56 focus:border-[#16794F] focus:outline-none">
         <select name="category_id" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
             <option value="">Semua Kategori</option>
