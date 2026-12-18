@@ -366,9 +366,9 @@
                         <p class="text-[11px] text-[#16794F] tabular-nums">${formatRp(sub)}</p>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="updateQty('${item.key}', -1)" class="w-6 h-6 rounded bg-slate-100 font-bold cursor-pointer">-</button>
+                        <button type="button" onclick="updateQty('${item.key}', -1)" aria-label="Kurangi jumlah" class="w-6 h-6 rounded bg-slate-100 font-bold cursor-pointer">-</button>
                         <span class="w-5 text-center font-semibold">${item.qty}</span>
-                        <button type="button" onclick="updateQty('${item.key}', 1)" class="w-6 h-6 rounded bg-slate-100 font-bold cursor-pointer">+</button>
+                        <button type="button" onclick="updateQty('${item.key}', 1)" aria-label="Tambah jumlah" class="w-6 h-6 rounded bg-slate-100 font-bold cursor-pointer">+</button>
                     </div>
                 </div>`;
                 inputs += `<input type="hidden" name="items[${idx}][menu_id]" value="${item.id}">
