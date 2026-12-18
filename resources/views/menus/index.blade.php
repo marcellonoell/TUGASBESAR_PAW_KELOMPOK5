@@ -49,7 +49,7 @@
                         <td class="py-3.5 px-6 font-medium text-slate-800">
                             <div class="flex items-center gap-3">
                                 @if($menu->image)
-                                    <img src="{{ asset('storage/' . $menu->image) }}" alt="{{ $menu->name }}"
+                                    <img src="{{ asset('storage/' . $menu->image) }}" alt="{{ $menu->name }}" loading="lazy"
                                         class="w-11 h-11 rounded-xl object-cover border border-[#E7E3DA] shrink-0">
                                 @else
                                     <div class="w-11 h-11 rounded-xl bg-[#F8F6F1] border border-[#E7E3DA] flex items-center justify-center text-slate-400 shrink-0" title="Belum ada foto">
