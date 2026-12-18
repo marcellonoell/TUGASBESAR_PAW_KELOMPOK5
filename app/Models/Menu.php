@@ -27,6 +27,14 @@ class Menu extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    // Bahan baku penyusun menu yang otomatis dipotong saat transaksi
+    public function rawMaterials()
+    {
+        return $this->belongsToMany(RawMaterial::class)
+            ->withPivot('quantity')
+            ->withTimestamps();
+    }
+
     public function isDrink(): bool
     {
         return ($this->category?->name ?? '') === 'Minuman';

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Menu;
+use App\Models\RawMaterial;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +15,7 @@ class MenuController extends Controller
     // Menampilkan daftar seluruh menu minuman dan makanan beserta filter kategori
     public function index(Request $request)
     {
-        $query = Menu::with('category');
+        $query = Menu::with(['category', 'rawMaterials']);
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -33,19 +35,24 @@ class MenuController extends Controller
 
         $menus = $query->get();
         $categories = Category::whereIn('name', Category::ALLOWED_NAMES)->orderBy('name')->get();
+        $rawMaterials = RawMaterial::whereNotIn('name', ['Cup Regular', 'Cup Jumbo'])->orderBy('name')->get();
 
-        return view('menus.index', compact('menus', 'categories', 'sort'));
+        return view('menus.index', compact('menus', 'categories', 'rawMaterials', 'sort'));
     }
 
     public function store(Request $request)
     {
         $validated = $this->validateMenu($request);
+        $ingredients = $this->validateIngredients($request);
 
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')->store('menus', 'public');
         }
 
-        Menu::create($validated);
+        DB::transaction(function () use ($validated, $ingredients) {
+            $menu = Menu::create($validated);
+            $menu->rawMaterials()->sync($ingredients);
+        });
 
         return redirect()->route('menus.index')->with('success', 'Menu berhasil ditambahkan.');
     }
@@ -53,6 +60,7 @@ class MenuController extends Controller
     public function update(Request $request, Menu $menu)
     {
         $validated = $this->validateMenu($request);
+        $ingredients = $this->validateIngredients($request);
 
         if ($request->hasFile('image')) {
             if ($menu->image) {
@@ -66,7 +74,10 @@ class MenuController extends Controller
             $validated['image'] = null;
         }
 
-        $menu->update($validated);
+        DB::transaction(function () use ($menu, $validated, $ingredients) {
+            $menu->update($validated);
+            $menu->rawMaterials()->sync($ingredients);
+        });
 
         return redirect()->route('menus.index')->with('success', 'Menu berhasil diperbarui.');
     }
@@ -114,5 +125,36 @@ class MenuController extends Controller
         $validated['is_available'] = $request->boolean('is_available');
 
         return $validated;
+    }
+
+    private function validateIngredients(Request $request): array
+    {
+        $rawRows = collect($request->input('ingredients', []))
+            ->filter(fn ($row) => is_array($row) && (!empty($row['raw_material_id']) || !empty($row['quantity'])))
+            ->values()
+            ->all();
+
+        if (empty($rawRows)) {
+            return [];
+        }
+
+        $validated = validator(['ingredients' => $rawRows], [
+            'ingredients' => ['array'],
+            'ingredients.*.raw_material_id' => ['required', 'exists:raw_materials,id'],
+            'ingredients.*.quantity' => ['required', 'integer', 'min:1'],
+        ], [
+            'ingredients.*.raw_material_id.required' => 'Bahan baku pada komposisi wajib dipilih.',
+            'ingredients.*.quantity.required' => 'Jumlah pemakaian bahan baku wajib diisi.',
+            'ingredients.*.quantity.min' => 'Jumlah pemakaian bahan baku minimal 1.',
+        ])->validate();
+
+        $syncData = [];
+        foreach ($validated['ingredients'] as $row) {
+            $id = (int) $row['raw_material_id'];
+            $qty = (int) $row['quantity'];
+            $syncData[$id] = ['quantity' => ($syncData[$id]['quantity'] ?? 0) + $qty];
+        }
+
+        return $syncData;
     }
 }

@@ -133,6 +133,37 @@ class DatabaseSeeder extends Seeder
             );
         }
 
+        $menuRecipes = [
+            'Teh Original' => ['Daun Teh Celoteh' => 10, 'Gula Cair' => 30],
+            'Teh Leci' => ['Daun Teh Celoteh' => 10, 'Gula Cair' => 15],
+            'Teh Lemon' => ['Daun Teh Celoteh' => 10, 'Gula Cair' => 20],
+            'Milk Tea' => ['Daun Teh Celoteh' => 12, 'Susu Kental Manis' => 40],
+            'Thai Tea' => ['Daun Teh Celoteh' => 12, 'Gula Cair' => 20, 'Susu Kental Manis' => 35],
+            'Kentang Goreng' => ['Kentang Beku' => 150],
+            'Ketoprak' => ['Bumbu Kacang Ketoprak' => 100],
+            'Nasi Goreng' => ['Beras & Bumbu Nasi Goreng' => 220],
+        ];
+
+        $materialsByName = RawMaterial::all()->keyBy('name');
+        $menusByName = Menu::all()->keyBy('name');
+
+        foreach ($menuRecipes as $menuName => $ingredients) {
+            $menu = $menusByName->get($menuName);
+            if (!$menu) {
+                continue;
+            }
+
+            $syncData = [];
+            foreach ($ingredients as $materialName => $quantity) {
+                $material = $materialsByName->get($materialName);
+                if ($material) {
+                    $syncData[$material->id] = ['quantity' => $quantity];
+                }
+            }
+
+            $menu->rawMaterials()->sync($syncData);
+        }
+
         $this->call([
             OrderHistorySeeder::class,
             StockMovementHistorySeeder::class,

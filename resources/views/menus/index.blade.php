@@ -68,7 +68,23 @@
                                 <div class="text-[11px] font-normal text-slate-400">Jumbo: Rp {{ number_format($menu->price + \App\Models\Menu::JUMBO_EXTRA_PRICE, 0, ',', '.') }}</div>
                             @endif
                         </td>
-                        <td class="py-3.5 px-6 text-slate-600">{{ $menu->recipe_note ?: '-' }}</td>
+                        <td class="py-3.5 px-6 text-slate-600">
+                            <div>{{ $menu->recipe_note ?: '-' }}</div>
+                            @if($menu->rawMaterials->isNotEmpty() || ($menu->category->name ?? '') === 'Minuman')
+                                <div class="mt-1.5 flex flex-wrap gap-1">
+                                    @foreach($menu->rawMaterials as $rm)
+                                        <span class="inline-flex items-center rounded bg-[#F8F6F1] border border-[#E7E3DA] px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                            {{ $rm->name }}: {{ $rm->pivot->quantity }} {{ $rm->unit }}
+                                        </span>
+                                    @endforeach
+                                    @if(($menu->category->name ?? '') === 'Minuman')
+                                        <span class="inline-flex items-center rounded bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                                            Cup Regular/Jumbo: 1 pcs
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
+                        </td>
                         <td class="py-3.5 px-6">
                             <span class="px-2.5 py-1 rounded-full font-medium {{ $menu->is_available ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
                                 {{ $menu->is_available ? 'Tersedia' : 'Habis' }}
@@ -77,7 +93,7 @@
                         <td class="py-3.5 px-6 text-right">
                             <div class="inline-flex items-center gap-2">
                                 <button type="button"
-                                    onclick="openMenuModal('edit', {{ $menu->id }}, {{ $menu->category_id }}, @js($menu->name), {{ $menu->price }}, @js($menu->description ?? ''), @js($menu->recipe_note ?? ''), {{ $menu->is_available ? 'true' : 'false' }}, @js($menu->image ? asset('storage/' . $menu->image) : ''))"
+                                    onclick="openMenuModal('edit', {{ $menu->id }}, {{ $menu->category_id }}, @js($menu->name), {{ $menu->price }}, @js($menu->description ?? ''), @js($menu->recipe_note ?? ''), {{ $menu->is_available ? 'true' : 'false' }}, @js($menu->image ? asset('storage/' . $menu->image) : ''), @js($menu->rawMaterials->map(fn ($rm) => ['raw_material_id' => $rm->id, 'quantity' => $rm->pivot->quantity])->values()))"
                                     title="Edit menu" class="text-xs font-medium text-slate-600 hover:text-[#16794F] px-2 py-1 cursor-pointer">Edit</button>
                                 <form action="{{ route('menus.destroy', $menu) }}" method="POST" data-confirm="Hapus menu '{{ $menu->name }}'?">
                                     @csrf
@@ -144,6 +160,17 @@
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Takaran Standar Racikan</label>
                     <textarea name="recipe_note" id="menuRecipe" rows="2" placeholder="Contoh: Teh 150ml + Gula cair 30ml + Es penuh" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"></textarea>
                 </div>
+                <div class="rounded-xl border border-[#E7E3DA] bg-[#FAF9F6] p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold text-slate-700">Komposisi Bahan Baku (Potong Stok)</label>
+                        <button type="button" onclick="addIngredientRow()"
+                            class="text-[11px] font-semibold text-[#16794F] hover:underline cursor-pointer">
+                            + Tambah Bahan
+                        </button>
+                    </div>
+                    <div id="menuIngredientsList" class="space-y-2"></div>
+                    <p class="text-[11px] text-slate-400">Untuk kategori Minuman, Cup Regular / Cup Jumbo otomatis dipotong 1 pcs sesuai ukuran cup saat order.</p>
+                </div>
                 <label class="flex items-center gap-2 text-xs text-slate-700">
                     <input type="checkbox" name="is_available" id="menuAvail" value="1" checked>
                     <span>Menu tersedia untuk dipesan</span>
@@ -158,6 +185,52 @@
 
     <script>
         const menuModal = document.getElementById('menuModal');
+        const availableRawMaterials = @json($rawMaterials->map(fn ($rm) => ['id' => $rm->id, 'name' => $rm->name, 'unit' => $rm->unit])->values());
+        let ingredientRowIndex = 0;
+
+        function addIngredientRow(selectedId = '', quantity = '') {
+            const list = document.getElementById('menuIngredientsList');
+            const idx = ingredientRowIndex++;
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2';
+
+            const select = document.createElement('select');
+            select.name = `ingredients[${idx}][raw_material_id]`;
+            select.className = 'flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs';
+            select.appendChild(new Option('-- Pilih Bahan --', ''));
+            availableRawMaterials.forEach((rm) => {
+                const option = new Option(`${rm.name} (${rm.unit})`, rm.id, false, String(rm.id) === String(selectedId));
+                select.appendChild(option);
+            });
+
+            const qtyInput = document.createElement('input');
+            qtyInput.type = 'number';
+            qtyInput.name = `ingredients[${idx}][quantity]`;
+            qtyInput.value = quantity;
+            qtyInput.min = '1';
+            qtyInput.placeholder = 'Qty';
+            qtyInput.className = 'w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs';
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.title = 'Hapus bahan';
+            removeBtn.textContent = '×';
+            removeBtn.className = 'px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 rounded cursor-pointer';
+            removeBtn.onclick = () => row.remove();
+
+            row.append(select, qtyInput, removeBtn);
+            list.appendChild(row);
+        }
+
+        function renderIngredientRows(ingredients = []) {
+            const list = document.getElementById('menuIngredientsList');
+            list.innerHTML = '';
+            ingredientRowIndex = 0;
+            if (Array.isArray(ingredients) && ingredients.length > 0) {
+                ingredients.forEach((item) => addIngredientRow(item.raw_material_id, item.quantity));
+            }
+        }
+
         function setPreviewImage(url) {
             const img = document.getElementById('menuImagePreview');
             const placeholder = document.getElementById('menuImagePlaceholder');
@@ -179,7 +252,7 @@
                 document.getElementById('removeImageCheckbox').checked = false;
             }
         }
-        function openMenuModal(mode, id = null, catId = '', name = '', price = '', desc = '', recipe = '', avail = true, imageUrl = '') {
+        function openMenuModal(mode, id = null, catId = '', name = '', price = '', desc = '', recipe = '', avail = true, imageUrl = '', ingredients = []) {
             menuModal.classList.remove('hidden'); menuModal.classList.add('flex');
             const form = document.getElementById('menuForm');
             const removeWrapper = document.getElementById('removeImageWrapper');
@@ -196,6 +269,7 @@
                 document.getElementById('menuRecipe').value = recipe;
                 document.getElementById('menuAvail').checked = avail;
                 setPreviewImage(imageUrl);
+                renderIngredientRows(ingredients);
                 if (imageUrl) {
                     removeWrapper.classList.remove('hidden'); removeWrapper.classList.add('flex');
                 } else {
@@ -211,6 +285,7 @@
                 document.getElementById('menuRecipe').value = '';
                 document.getElementById('menuAvail').checked = true;
                 setPreviewImage('');
+                renderIngredientRows([]);
                 removeWrapper.classList.add('hidden'); removeWrapper.classList.remove('flex');
             }
         }

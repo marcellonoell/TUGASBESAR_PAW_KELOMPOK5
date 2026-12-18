@@ -6,7 +6,10 @@ use App\Models\Category;
 use App\Models\Menu;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\RawMaterial;
+use App\Models\StockMovement;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
@@ -57,11 +60,14 @@ class OrderController extends Controller
             'payment_method.required' => 'Metode pembayaran wajib dipilih.',
         ]);
 
+        $menuIds = collect($validated['items'])->pluck('menu_id')->unique()->all();
+        $menusById = Menu::with(['category', 'rawMaterials'])->whereIn('id', $menuIds)->get()->keyBy('id');
+
         $totalAmount = 0;
         $preparedItems = [];
 
         foreach ($validated['items'] as $item) {
-            $menu = Menu::with('category')->findOrFail($item['menu_id']);
+            $menu = $menusById->get($item['menu_id']) ?? abort(404);
             $cupSize = $menu->isDrink()
                 ? (($item['cup_size'] ?? 'Regular') === 'Jumbo' ? 'Jumbo' : 'Regular')
                 : null;
@@ -87,8 +93,30 @@ class OrderController extends Controller
         }
 
         $changeAmount = $isQris ? 0 : ($cashReceived - $totalAmount);
+        $requiredMaterials = $this->collectRequiredMaterials($preparedItems, $menusById);
+        $insufficientError = null;
 
-        DB::transaction(function () use ($request, $validated, $isQris, $totalAmount, $cashReceived, $changeAmount, $preparedItems) {
+        DB::transaction(function () use ($request, $validated, $isQris, $totalAmount, $cashReceived, $changeAmount, $preparedItems, $requiredMaterials, &$insufficientError) {
+            $lockedMaterials = collect();
+            if (!empty($requiredMaterials)) {
+                $lockedMaterials = RawMaterial::whereIn('id', array_keys($requiredMaterials))
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($requiredMaterials as $materialId => $needed) {
+                    $material = $lockedMaterials->get($materialId);
+                    if (!$material || $material->stock < $needed) {
+                        $available = $material?->stock ?? 0;
+                        $unit = $material?->unit ?? '';
+                        $name = $material?->name ?? 'Bahan baku';
+                        $insufficientError = "Stok '{$name}' tidak mencukupi (tersedia: {$available} {$unit}, dibutuhkan: {$needed} {$unit}).";
+                        return;
+                    }
+                }
+            }
+
             $countToday = Order::whereDate('created_at', now()->toDateString())->count() + 1;
             $invoiceCode = 'CLT-' . now()->format('Ymd') . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
 
@@ -113,7 +141,13 @@ class OrderController extends Controller
                     'subtotal' => $row['subtotal'],
                 ]);
             }
+
+            $this->deductStockForOrder($requiredMaterials, $lockedMaterials, $order->invoice_code, $request->user()->id);
         });
+
+        if ($insufficientError) {
+            return back()->withInput()->with('error', $insufficientError);
+        }
 
         $message = $isQris
             ? 'Pesanan QRIS berhasil disimpan dan menunggu konfirmasi pembayaran.'
@@ -138,12 +172,23 @@ class OrderController extends Controller
         $requestedStatus = $validated['status'] ?? null;
 
         if ($action === 'cancel' || $requestedStatus === 'dibatalkan') {
-            if (!array_key_exists($order->status, $nextStatusMap)) {
+            $cancelled = false;
+
+            DB::transaction(function () use ($order, $nextStatusMap, $request, &$cancelled) {
+                $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+                if (!array_key_exists($lockedOrder->status, $nextStatusMap)) {
+                    return;
+                }
+
+                $lockedOrder->update(['status' => 'dibatalkan']);
+                $this->restoreStockForOrder($lockedOrder->invoice_code, $request->user()->id);
+                $cancelled = true;
+            });
+
+            if (!$cancelled) {
                 return redirect()->route('orders.index')
                     ->with('error', "Pesanan {$order->invoice_code} sudah final dan tidak dapat dibatalkan.");
             }
-
-            $order->update(['status' => 'dibatalkan']);
 
             return redirect()->route('orders.index')
                 ->with('success', "Pesanan {$order->invoice_code} berhasil dibatalkan.");
@@ -160,5 +205,94 @@ class OrderController extends Controller
 
         return redirect()->route('orders.index')
             ->with('success', "Status pesanan {$order->invoice_code} diperbarui menjadi " . str_replace('_', ' ', $nextStatus) . '.');
+    }
+
+    /**
+     * Menghitung kebutuhan total bahan baku per item pesanan (termasuk ukuran cup minuman).
+     */
+    private function collectRequiredMaterials(array $preparedItems, Collection $menusById): array
+    {
+        $required = [];
+        $cupMaterials = RawMaterial::whereIn('name', ['Cup Regular', 'Cup Jumbo'])->get()->keyBy('name');
+
+        foreach ($preparedItems as $item) {
+            $menu = $menusById->get($item['menu_id']);
+            if (!$menu) {
+                continue;
+            }
+
+            $qty = (int) $item['quantity'];
+
+            foreach ($menu->rawMaterials as $material) {
+                if ($menu->isDrink() && in_array($material->name, ['Cup Regular', 'Cup Jumbo'], true)) {
+                    continue;
+                }
+                $required[$material->id] = ($required[$material->id] ?? 0) + ((int) $material->pivot->quantity * $qty);
+            }
+
+            if ($menu->isDrink() && $item['cup_size']) {
+                $cupMaterial = $cupMaterials->get('Cup ' . $item['cup_size']);
+                if ($cupMaterial) {
+                    $required[$cupMaterial->id] = ($required[$cupMaterial->id] ?? 0) + $qty;
+                }
+            }
+        }
+
+        return $required;
+    }
+
+    /**
+     * Memotong stok bahan baku dan mencatat mutasi keluar untuk transaksi penjualan.
+     */
+    private function deductStockForOrder(array $requiredMaterials, Collection $lockedMaterials, string $invoiceCode, int $userId): void
+    {
+        foreach ($requiredMaterials as $materialId => $needed) {
+            $material = $lockedMaterials->get($materialId);
+            if (!$material || $needed <= 0) {
+                continue;
+            }
+
+            $material->decrement('stock', $needed);
+
+            StockMovement::create([
+                'raw_material_id' => $material->id,
+                'user_id' => $userId,
+                'type' => 'out',
+                'quantity' => $needed,
+                'notes' => "Penjualan order {$invoiceCode}",
+            ]);
+        }
+    }
+
+    /**
+     * Mengembalikan stok bahan baku ketika order yang sudah memotong stok dibatalkan.
+     */
+    private function restoreStockForOrder(string $invoiceCode, int $userId): void
+    {
+        $cancelNote = "Pembatalan order {$invoiceCode}";
+        if (StockMovement::where('notes', $cancelNote)->exists()) {
+            return;
+        }
+
+        $deductions = StockMovement::where('notes', "Penjualan order {$invoiceCode}")
+            ->where('type', 'out')
+            ->get();
+
+        foreach ($deductions as $movement) {
+            $material = RawMaterial::whereKey($movement->raw_material_id)->lockForUpdate()->first();
+            if (!$material) {
+                continue;
+            }
+
+            $material->increment('stock', $movement->quantity);
+
+            StockMovement::create([
+                'raw_material_id' => $material->id,
+                'user_id' => $userId,
+                'type' => 'in',
+                'quantity' => $movement->quantity,
+                'notes' => $cancelNote,
+            ]);
+        }
     }
 }

@@ -13,4 +13,12 @@ class RawMaterial extends Model
     {
         return $this->hasMany(StockMovement::class);
     }
+
+    // Daftar menu yang menggunakan bahan baku ini
+    public function menus()
+    {
+        return $this->belongsToMany(Menu::class)
+            ->withPivot('quantity')
+            ->withTimestamps();
+    }
 }
