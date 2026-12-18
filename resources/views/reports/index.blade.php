@@ -23,11 +23,11 @@
     <form method="GET" class="flex flex-wrap items-end gap-3 mb-6 bg-white p-5 rounded-2xl border border-[#E7E3DA] shadow-sm">
         <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Dari Tanggal</label>
-            <input type="date" name="start_date" value="{{ $startDate }}" class="rounded-lg border border-slate-200 px-3 py-2 text-xs">
+            <input type="date" name="start_date" value="{{ $startDate }}" aria-label="Dari Tanggal" class="rounded-lg border border-slate-200 px-3 py-2 text-xs">
         </div>
         <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Sampai Tanggal</label>
-            <input type="date" name="end_date" value="{{ $endDate }}" class="rounded-lg border border-slate-200 px-3 py-2 text-xs">
+            <input type="date" name="end_date" value="{{ $endDate }}" aria-label="Sampai Tanggal" class="rounded-lg border border-slate-200 px-3 py-2 text-xs">
         </div>
         <button type="submit" class="rounded-lg bg-slate-800 text-white text-xs font-semibold px-4 py-2 cursor-pointer">Tampilkan</button>
     </form>
