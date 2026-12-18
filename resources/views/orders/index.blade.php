@@ -69,22 +69,22 @@
                         </td>
                         <td class="py-3.5 px-6 text-right whitespace-nowrap">
                             @php
-                                $nextActionLabel = match ($order->status) {
-                                    'menunggu_konfirmasi' => 'Update → Diproses',
-                                    'diproses' => 'Update → Selesai',
+                                $nextStatusTitle = match ($order->status) {
+                                    'menunggu_konfirmasi' => 'Lanjut ke Diproses',
+                                    'diproses' => 'Lanjut ke Selesai',
                                     default => null,
                                 };
                             @endphp
 
-                            @if($nextActionLabel)
+                            @if($nextStatusTitle)
                                 <div class="inline-flex items-center justify-end gap-1.5">
                                     <form action="{{ route('orders.status', $order) }}" method="POST" class="inline">
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="action" value="advance">
-                                        <button type="submit"
+                                        <button type="submit" title="{{ $nextStatusTitle }}"
                                             class="rounded-lg bg-[#16794F] hover:bg-[#126240] text-white font-semibold px-3 py-1.5 text-xs transition active:scale-[0.98] cursor-pointer">
-                                            {{ $nextActionLabel }}
+                                            Update
                                         </button>
                                     </form>
                                     <form action="{{ route('orders.status', $order) }}" method="POST" class="inline"
