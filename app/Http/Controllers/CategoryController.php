@@ -10,7 +10,7 @@ class CategoryController extends Controller
     //Menampilkan daftar seluruh kategori menu beserta jumlah menu di dalamnya
     public function index(Request $request)
     {
-        $query = Category::withCount('menus');
+        $query = Category::whereIn('name', Category::ALLOWED_NAMES)->withCount('menus');
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -30,43 +30,19 @@ class CategoryController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:categories,name'],
-            'description' => ['nullable', 'string'],
-        ], [
-            'name.required' => 'Nama kategori wajib diisi.',
-            'name.unique' => 'Nama kategori sudah terdaftar.',
-        ]);
-
-        Category::create($validated);
-
-        return redirect()->route('categories.index')->with('success', 'Kategori berhasil ditambahkan.');
+        return redirect()->route('categories.index')
+            ->with('error', 'Kategori sudah dikunci hanya untuk Makanan dan Minuman.');
     }
 
     public function update(Request $request, Category $category)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:categories,name,' . $category->id],
-            'description' => ['nullable', 'string'],
-        ], [
-            'name.required' => 'Nama kategori wajib diisi.',
-            'name.unique' => 'Nama kategori sudah terdaftar.',
-        ]);
-
-        $category->update($validated);
-
-        return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
+        return redirect()->route('categories.index')
+            ->with('error', 'Kategori sudah dikunci hanya untuk Makanan dan Minuman.');
     }
 
     public function destroy(Category $category)
     {
-        if ($category->menus()->exists()) {
-            return redirect()->route('categories.index')
-                ->with('error', "Kategori '{$category->name}' masih digunakan oleh menu, tidak bisa dihapus.");
-        }
-
-        $category->delete();
-
-        return redirect()->route('categories.index')->with('success', 'Kategori berhasil dihapus.');
+        return redirect()->route('categories.index')
+            ->with('error', 'Kategori Makanan dan Minuman tidak dapat dihapus.');
     }
 }

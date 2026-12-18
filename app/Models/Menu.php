@@ -6,13 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class Menu extends Model
 {
-    protected $fillable = ['category_id', 'name', 'price', 'recipe_note', 'is_available'];
+    public const CUP_SIZES = ['Regular', 'Jumbo'];
+    public const JUMBO_EXTRA_PRICE = 2000;
+
+    protected $fillable = ['category_id', 'name', 'image', 'price', 'description', 'recipe_note', 'is_available'];
 
     protected function casts(): array
     {
         return ['is_available' => 'boolean'];
     }
 
+    // Kategori induk dari menu ini
     public function category()
     {
         return $this->belongsTo(Category::class);
@@ -21,5 +25,19 @@ class Menu extends Model
     public function orderItems()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function isDrink(): bool
+    {
+        return ($this->category?->name ?? '') === 'Minuman';
+    }
+
+    public function priceForSize(?string $cupSize): int
+    {
+        if ($this->isDrink() && $cupSize === 'Jumbo') {
+            return $this->price + self::JUMBO_EXTRA_PRICE;
+        }
+
+        return $this->price;
     }
 }

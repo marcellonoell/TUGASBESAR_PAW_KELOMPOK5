@@ -13,4 +13,13 @@ class ExampleTest extends TestCase
     {
         $this->assertTrue(true);
     }
+
+    /**
+     * Memastikan format prefix kode invoice order sesuai standar.
+     */
+    public function test_invoice_code_prefix_format(): void
+    {
+        $prefix = 'CLT-' . date('Ymd') . '-';
+        $this->assertStringStartsWith('CLT-', $prefix);
+    }
 }

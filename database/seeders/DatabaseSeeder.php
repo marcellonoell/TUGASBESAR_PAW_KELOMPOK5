@@ -4,10 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Menu;
-use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\RawMaterial;
-use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -16,116 +13,129 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $owner = User::create([
-            'name' => 'Owner Celoteh',
-            'email' => 'owner@celoteh.test',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-        ]);
+        User::updateOrCreate(
+            ['email' => 'owner@celoteh.test'],
+            [
+                'name' => 'Owner Celoteh',
+                'password' => Hash::make('password123'),
+                'role' => 'owner',
+            ]
+        );
 
-        $kasir = User::create([
-            'name' => 'Rayen',
-            'email' => 'kasir@celoteh.test',
-            'password' => Hash::make('password123'),
-            'role' => 'kasir',
-        ]);
+        User::updateOrCreate(
+            ['email' => 'kasir@celoteh.test'],
+            [
+                'name' => 'Rayen',
+                'password' => Hash::make('password123'),
+                'role' => 'kasir',
+            ]
+        );
 
-        Category::create([
-            'name' => 'Minuman Lainnya',
-            'description' => null,
-        ]);
+        $catMinuman = Category::updateOrCreate(
+            ['name' => 'Minuman'],
+            ['description' => 'Aneka minuman teh segar, milk tea, dan varian minuman lainnya']
+        );
 
-        $tehCup = Category::create([
-            'name' => 'Varian Teh (Cup)',
-            'description' => 'Teh dalam gelas cup',
-        ]);
+        $catMakanan = Category::updateOrCreate(
+            ['name' => 'Makanan'],
+            ['description' => 'Aneka makanan berat dan cemilan pendamping minuman']
+        );
 
-        $tehPlastik = Category::create([
-            'name' => 'Varian Teh (Plastik)',
-            'description' => 'Teh dalam kantong plastik',
-        ]);
+        $menus = [
+            [
+                'category_id' => $catMinuman->id,
+                'name' => 'Teh Original',
+                'price' => 3000,
+                'description' => 'Minuman teh seduh klasik yang segar dengan perpaduan daun teh pilihan, gula cair, dan es batu.',
+                'recipe_note' => 'Teh 150ml + Gula cair 30ml + Es penuh',
+                'image' => 'menus/teh-original.jpg',
+            ],
+            [
+                'category_id' => $catMinuman->id,
+                'name' => 'Teh Leci',
+                'price' => 5000,
+                'description' => 'Minuman teh segar berpadu dengan sirup leci manis harum, potongan buah leci, dan es batu.',
+                'recipe_note' => 'Teh 150ml + Sirup leci 25ml + Gula 15ml',
+                'image' => 'menus/teh-leci.jpg',
+            ],
+            [
+                'category_id' => $catMinuman->id,
+                'name' => 'Teh Lemon',
+                'price' => 5000,
+                'description' => 'Minuman teh segar dengan perasan lemon asli yang asam-manis menyegarkan dan es batu.',
+                'recipe_note' => 'Teh 150ml + Perasan lemon 20ml + Gula 20ml',
+                'image' => 'menus/teh-lemon.jpg',
+            ],
+            [
+                'category_id' => $catMinuman->id,
+                'name' => 'Milk Tea',
+                'price' => 7000,
+                'description' => 'Minuman teh susu creamy dari perpaduan teh hitam pekat, susu kental manis, dan es batu.',
+                'recipe_note' => 'Teh pekat 120ml + Susu kental manis 40ml + Es',
+                'image' => 'menus/milk-tea.jpg',
+            ],
+            [
+                'category_id' => $catMinuman->id,
+                'name' => 'Thai Tea',
+                'price' => 8000,
+                'description' => 'Minuman teh khas Thailand dengan racikan teh Thai aromatik, susu evaporasi creamy, gula, dan es batu.',
+                'recipe_note' => 'Thai tea 150ml + Susu evaporasi 35ml + Gula 20ml',
+                'image' => 'menus/thai-tea.jpg',
+            ],
+            [
+                'category_id' => $catMakanan->id,
+                'name' => 'Kentang Goreng',
+                'price' => 10000,
+                'description' => 'Cemilan kentang goreng renyah dan gurih yang disajikan hangat bersama saus sambal dan saus tomat.',
+                'recipe_note' => 'Kentang 150gr + Saus sambal/tomat',
+                'image' => 'menus/kentang-goreng.jpg',
+            ],
+            [
+                'category_id' => $catMakanan->id,
+                'name' => 'Ketoprak',
+                'price' => 15000,
+                'description' => 'Hidangan khas Indonesia berisi lontong, bihun, tahu goreng, dan tauge yang disiram bumbu kacang gurih, kecap manis, bawang goreng, serta kerupuk.',
+                'recipe_note' => 'Lontong + Bihun + Tahu goreng + Tauge + Bumbu kacang + Kecap manis + Kerupuk',
+                'image' => 'menus/ketoprak.jpg',
+            ],
+            [
+                'category_id' => $catMakanan->id,
+                'name' => 'Nasi Goreng',
+                'price' => 18000,
+                'description' => 'Nasi goreng bumbu spesial dengan kecap manis, disajikan lengkap dengan telur mata sapi, bawang goreng, irisan timun, dan kerupuk.',
+                'recipe_note' => 'Nasi 220gr + Telur mata sapi + Kecap manis + Bawang goreng + Kerupuk + Acar',
+                'image' => 'menus/nasi-goreng.jpg',
+            ],
+        ];
 
-        $m1 = Menu::create([
-            'category_id' => $tehCup->id,
-            'name' => 'Teh Original Regular',
-            'price' => 3000,
-            'recipe_note' => 'Teh 150ml + Gula cair 30ml + Es penuh',
-        ]);
+        foreach ($menus as $menuData) {
+            Menu::updateOrCreate(
+                ['name' => $menuData['name']],
+                array_merge($menuData, ['is_available' => true])
+            );
+        }
 
-        $m2 = Menu::create([
-            'category_id' => $tehCup->id,
-            'name' => 'Teh Original Jumbo',
-            'price' => 4000,
-            'recipe_note' => 'Teh 250ml + Gula cair 45ml + Es penuh',
-        ]);
+        $rawMaterials = [
+            ['name' => 'Daun Teh Celoteh', 'unit' => 'gram', 'stock' => 2000, 'min_stock' => 500],
+            ['name' => 'Gula Cair', 'unit' => 'ml', 'stock' => 500, 'min_stock' => 1000],
+            ['name' => 'Cup Regular', 'unit' => 'pcs', 'stock' => 15, 'min_stock' => 50],
+            ['name' => 'Cup Jumbo', 'unit' => 'pcs', 'stock' => 60, 'min_stock' => 30],
+            ['name' => 'Susu Kental Manis', 'unit' => 'ml', 'stock' => 1200, 'min_stock' => 500],
+            ['name' => 'Kentang Beku', 'unit' => 'gram', 'stock' => 2400, 'min_stock' => 800],
+            ['name' => 'Bumbu Kacang Ketoprak', 'unit' => 'gram', 'stock' => 1800, 'min_stock' => 600],
+            ['name' => 'Beras & Bumbu Nasi Goreng', 'unit' => 'gram', 'stock' => 3500, 'min_stock' => 1000],
+        ];
 
-        $m3 = Menu::create([
-            'category_id' => $tehCup->id,
-            'name' => 'Teh Leci Cup',
-            'price' => 5000,
-            'recipe_note' => 'Teh 150ml + Sirup leci 25ml + Gula 15ml',
-        ]);
+        foreach ($rawMaterials as $rm) {
+            RawMaterial::updateOrCreate(
+                ['name' => $rm['name']],
+                $rm
+            );
+        }
 
-        $m4 = Menu::create([
-            'category_id' => $tehPlastik->id,
-            'name' => 'Teh Original Plastik',
-            'price' => 2000,
-            'recipe_note' => 'Teh 150ml + Gula cair 30ml + Es batu',
-        ]);
-
-        $rm1 = RawMaterial::create([
-            'name' => 'Daun Teh Celoteh',
-            'unit' => 'gram',
-            'stock' => 2000,
-            'min_stock' => 500,
-        ]);
-
-        $rm2 = RawMaterial::create([
-            'name' => 'Gula Cair',
-            'unit' => 'ml',
-            'stock' => 500,
-            'min_stock' => 1000,
-        ]);
-
-        $rm3 = RawMaterial::create([
-            'name' => 'Cup Regular',
-            'unit' => 'pcs',
-            'stock' => 15,
-            'min_stock' => 50,
-        ]);
-
-        StockMovement::create([
-            'raw_material_id' => $rm1->id,
-            'user_id' => $owner->id,
-            'type' => 'in',
-            'quantity' => 2000,
-            'notes' => 'Stok awal pembukaan',
-        ]);
-
-        $order = Order::create([
-            'invoice_code' => 'CLT-' . now()->format('Ymd') . '-001',
-            'user_id' => $kasir->id,
-            'customer_name' => 'Budi',
-            'total_amount' => 11000,
-            'cash_received' => 20000,
-            'change_amount' => 9000,
-            'status' => 'selesai',
-        ]);
-
-        OrderItem::create([
-            'order_id' => $order->id,
-            'menu_id' => $m1->id,
-            'quantity' => 2,
-            'unit_price' => 3000,
-            'subtotal' => 6000,
-        ]);
-
-        OrderItem::create([
-            'order_id' => $order->id,
-            'menu_id' => $m3->id,
-            'quantity' => 1,
-            'unit_price' => 5000,
-            'subtotal' => 5000,
+        $this->call([
+            OrderHistorySeeder::class,
+            StockMovementHistorySeeder::class,
         ]);
     }
 }

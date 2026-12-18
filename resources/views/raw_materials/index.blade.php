@@ -13,13 +13,13 @@
         </button>
     </div>
 
-    <form method="GET" class="flex flex-wrap gap-3 mb-5">
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari bahan baku..." class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs w-56">
-        <select name="status" onchange="this.form.submit()" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+    <form method="GET" class="flex flex-wrap gap-3 mb-6">
+        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari bahan baku..." class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs w-56 focus:border-[#16794F] focus:outline-none">
+        <select name="status" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
             <option value="">Semua Status</option>
             <option value="low" @selected(request('status') === 'low')>Hanya Stok Menipis</option>
         </select>
-        <button type="submit" class="rounded-lg bg-slate-800 text-white text-xs px-4 py-2 cursor-pointer">Filter</button>
+        <button type="submit" class="rounded-lg bg-slate-800 text-white text-xs font-semibold px-4 py-2 cursor-pointer">Filter</button>
     </form>
 
     <div class="bg-white rounded-2xl border border-[#E7E3DA] shadow-sm overflow-x-auto">
@@ -33,19 +33,19 @@
                     <th class="py-4 px-6 text-right">Aksi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-[#F3F0EA] text-sm">
+            <tbody class="divide-y divide-[#F3F0EA] text-xs">
                 @forelse($materials as $rm)
                     @php $isLow = $rm->stock <= $rm->min_stock; @endphp
-                    <tr class="hover:bg-[#FAF9F6]">
-                        <td class="py-4 px-6 font-medium text-slate-800">{{ $rm->name }}</td>
-                        <td class="py-4 px-6 text-xs font-semibold">{{ $rm->stock }} {{ $rm->unit }}</td>
-                        <td class="py-4 px-6 text-xs text-slate-500">{{ $rm->min_stock }} {{ $rm->unit }}</td>
-                        <td class="py-4 px-6 text-xs">
+                    <tr class="hover:bg-[#FAF9F6] transition">
+                        <td class="py-3.5 px-6 font-medium text-slate-800">{{ $rm->name }}</td>
+                        <td class="py-3.5 px-6 font-semibold tabular-nums">{{ $rm->stock }} {{ $rm->unit }}</td>
+                        <td class="py-3.5 px-6 text-slate-500 tabular-nums">{{ $rm->min_stock }} {{ $rm->unit }}</td>
+                        <td class="py-3.5 px-6">
                             <span class="px-2.5 py-1 rounded-full font-medium {{ $isLow ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
                                 {{ $isLow ? 'Menipis' : 'Aman' }}
                             </span>
                         </td>
-                        <td class="py-4 px-6 text-right">
+                        <td class="py-3.5 px-6 text-right">
                             <div class="inline-flex items-center gap-2">
                                 <button type="button" onclick="openRmModal('edit', {{ $rm->id }}, @js($rm->name), @js($rm->unit), {{ $rm->stock }}, {{ $rm->min_stock }})"
                                     class="text-xs font-medium text-slate-600 hover:text-[#16794F] px-2 py-1 cursor-pointer">Edit</button>

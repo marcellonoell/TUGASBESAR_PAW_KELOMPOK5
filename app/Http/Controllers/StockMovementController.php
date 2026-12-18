@@ -23,11 +23,12 @@ class StockMovementController extends Controller
             $query->where('raw_material_id', $request->raw_material_id);
         }
 
-        $movements = $query->limit(50)->get();
+        $movements = $query->limit(150)->get();
 
         return view('stock_movements.index', compact('materials', 'movements'));
     }
 
+    // Mencatat mutasi masuk/keluar dan memperbarui stok bahan baku otomatis
     public function store(Request $request)
     {
         $validated = $request->validate([
