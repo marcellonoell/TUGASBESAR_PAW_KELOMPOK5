@@ -42,7 +42,7 @@
                                 title="Lihat deskripsi {{ $menu->name }}"
                                 class="group relative w-full aspect-square rounded-xl mb-3.5 overflow-hidden bg-[#F8F6F1] border border-[#E7E3DA] block cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#16794F]/40">
                                 @if($imageUrl)
-                                    <img src="{{ $imageUrl }}" alt="{{ $menu->name }}"
+                                    <img src="{{ $imageUrl }}" alt="{{ $menu->name }}" loading="lazy"
                                         class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
                                 @else
                                     <div class="w-full h-full flex items-center justify-center text-slate-300 group-hover:text-[#16794F]/60 transition-colors">
