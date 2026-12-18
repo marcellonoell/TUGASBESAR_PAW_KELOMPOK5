@@ -24,7 +24,7 @@
 <body onload="window.print()">
     <button class="no-print" onclick="window.print()" style="margin-bottom:16px; padding:6px 12px;">Cetak / Simpan PDF</button>
     <h1>Laporan Penjualan - Celoteh</h1>
-    <p>Periode: {{ $startDate }} s/d {{ $endDate }} ({{ $orders->count() }} transaksi selesai)</p>
+    <p>Periode: {{ $startDate }} s/d {{ $endDate }} ({{ $orders->count() }} transaksi selesai) &middot; Dicetak: {{ now()->format('d/m/Y H:i') }}</p>
 
     <div class="summary-grid">
         <div class="summary-box">
