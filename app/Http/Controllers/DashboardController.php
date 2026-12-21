@@ -8,34 +8,27 @@ use App\Models\RawMaterial;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * Label singkat nama hari dalam bahasa Indonesia (dimulai dari Minggu).
+     *
+     * @var array<int, string>
+     */
+    private const DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+    /**
+     * Menampilkan halaman dashboard ringkasan KPI, grafik penjualan cup,
+     * daftar menu terlaris, dan peringatan stok bahan baku menipis.
+     */
+    public function index(Request $request): View
     {
-        $range = $request->get('range', 'today'); // today | 7d | 30d
+        $range = (string) $request->get('range', 'today'); // today | 7d | 30d
         $now = Carbon::now();
 
-        [$startDate, $prevStart, $prevEnd, $compareLabel] = match ($range) {
-            '7d' => [
-                $now->copy()->subDays(6)->startOfDay(),
-                $now->copy()->subDays(13)->startOfDay(),
-                $now->copy()->subDays(7)->endOfDay(),
-                'dari 7 hari lalu',
-            ],
-            '30d' => [
-                $now->copy()->subDays(29)->startOfDay(),
-                $now->copy()->subDays(59)->startOfDay(),
-                $now->copy()->subDays(30)->endOfDay(),
-                'dari 30 hari lalu',
-            ],
-            default => [
-                $now->copy()->startOfDay(),
-                $now->copy()->subDay()->startOfDay(),
-                $now->copy()->subDay()->endOfDay(),
-                'dari kemarin',
-            ],
-        };
+        [$startDate, $prevStart, $prevEnd, $compareLabel] = $this->resolveDateRange($range, $now);
 
         // 1. KPI Periode Aktif
         $ordersCount = Order::where('created_at', '>=', $startDate)
@@ -69,7 +62,7 @@ class DashboardController extends Controller
 
         $pendingOrdersCount = Order::whereIn('status', ['menunggu_konfirmasi', 'diproses'])->count();
 
-        // 2. KPI Periode Pembanding (untuk persentase)
+        // 2. KPI Periode Pembanding (untuk persentase pertumbuhan)
         $prevOrdersCount = Order::whereBetween('created_at', [$prevStart, $prevEnd])
             ->where('status', '!=', 'dibatalkan')
             ->count();
@@ -84,40 +77,12 @@ class DashboardController extends Controller
             $q->where('name', 'Minuman');
         })->sum('quantity');
 
-        $calcGrowth = function ($current, $previous) {
-            if ($previous <= 0) {
-                return $current > 0 ? 100 : 0;
-            }
-            return (int) round((($current - $previous) / $previous) * 100);
-        };
-
-        $ordersGrowth = $calcGrowth($ordersCount, $prevOrdersCount);
-        $cupsGrowth = $calcGrowth($cupsSold, $prevCupsSold);
-        $revenueGrowth = $calcGrowth($revenue, $prevRevenue);
+        $ordersGrowth = $this->calculateGrowth($ordersCount, $prevOrdersCount);
+        $cupsGrowth = $this->calculateGrowth($cupsSold, $prevCupsSold);
+        $revenueGrowth = $this->calculateGrowth($revenue, $prevRevenue);
 
         // 3. Grafik Batang: Cup terjual per hari (7 hari terakhir)
-        $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-        $dailyCups = [];
-        $maxDailyCups = 1;
-
-        for ($i = 6; $i >= 0; $i--) {
-            $date = $now->copy()->subDays($i);
-            $qty = (int) OrderItem::whereHas('order', function ($q) use ($date) {
-                $q->whereDate('created_at', $date->toDateString())->where('status', 'selesai');
-            })->whereHas('menu.category', function ($q) {
-                $q->where('name', 'Minuman');
-            })->sum('quantity');
-
-            if ($qty > $maxDailyCups) {
-                $maxDailyCups = $qty;
-            }
-
-            $dailyCups[] = [
-                'label' => $dayNames[$date->dayOfWeek],
-                'qty' => $qty,
-                'is_today' => $i === 0,
-            ];
-        }
+        [$dailyCups, $maxDailyCups] = $this->buildDailyCupsChart($now);
 
         // 4. Menu Terlaris
         $topMenus = OrderItem::select('menu_id', DB::raw('SUM(quantity) as total_qty'))
@@ -154,5 +119,78 @@ class DashboardController extends Controller
             'maxMenuQty',
             'lowStocks'
         ));
+    }
+
+    /**
+     * Menentukan rentang tanggal periode aktif dan periode pembanding.
+     *
+     * @return array{0: Carbon, 1: Carbon, 2: Carbon, 3: string}
+     */
+    private function resolveDateRange(string $range, Carbon $now): array
+    {
+        return match ($range) {
+            '7d' => [
+                $now->copy()->subDays(6)->startOfDay(),
+                $now->copy()->subDays(13)->startOfDay(),
+                $now->copy()->subDays(7)->endOfDay(),
+                'dari 7 hari lalu',
+            ],
+            '30d' => [
+                $now->copy()->subDays(29)->startOfDay(),
+                $now->copy()->subDays(59)->startOfDay(),
+                $now->copy()->subDays(30)->endOfDay(),
+                'dari 30 hari lalu',
+            ],
+            default => [
+                $now->copy()->startOfDay(),
+                $now->copy()->subDay()->startOfDay(),
+                $now->copy()->subDay()->endOfDay(),
+                'dari kemarin',
+            ],
+        };
+    }
+
+    /**
+     * Menghitung persentase pertumbuhan antara nilai saat ini dan periode sebelumnya.
+     */
+    private function calculateGrowth(int|float $current, int|float $previous): int
+    {
+        if ($previous <= 0) {
+            return $current > 0 ? 100 : 0;
+        }
+
+        return (int) round((($current - $previous) / $previous) * 100);
+    }
+
+    /**
+     * Menyusun data grafik jumlah cup minuman terjual per hari (7 hari terakhir).
+     *
+     * @return array{0: array<int, array{label: string, qty: int, is_today: bool}>, 1: int}
+     */
+    private function buildDailyCupsChart(Carbon $now): array
+    {
+        $dailyCups = [];
+        $maxDailyCups = 1;
+
+        for ($i = 6; $i >= 0; $i--) {
+            $date = $now->copy()->subDays($i);
+            $qty = (int) OrderItem::whereHas('order', function ($q) use ($date) {
+                $q->whereDate('created_at', $date->toDateString())->where('status', 'selesai');
+            })->whereHas('menu.category', function ($q) {
+                $q->where('name', 'Minuman');
+            })->sum('quantity');
+
+            if ($qty > $maxDailyCups) {
+                $maxDailyCups = $qty;
+            }
+
+            $dailyCups[] = [
+                'label' => self::DAY_NAMES[$date->dayOfWeek],
+                'qty' => $qty,
+                'is_today' => $i === 0,
+            ];
+        }
+
+        return [$dailyCups, $maxDailyCups];
     }
 }
