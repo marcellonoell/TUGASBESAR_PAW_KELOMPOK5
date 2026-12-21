@@ -8,17 +8,19 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
+ * Factory untuk membuat data dummy model User (Owner & Kasir).
+ *
  * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
     /**
-     * The current password being used by the factory.
+     * Password default yang digunakan oleh factory.
      */
-    protected static ?string $password;
+    protected static ?string $password = null;
 
     /**
-     * Define the model's default state.
+     * Mendefinisikan state default model User (default sebagai kasir).
      *
      * @return array<string, mixed>
      */
@@ -29,12 +31,33 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => 'kasir',
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * State untuk membuat akun dengan role Owner.
+     */
+    public function owner(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'owner',
+        ]);
+    }
+
+    /**
+     * State untuk membuat akun dengan role Kasir.
+     */
+    public function kasir(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'kasir',
+        ]);
+    }
+
+    /**
+     * State untuk menandakan bahwa alamat email belum terverifikasi.
      */
     public function unverified(): static
     {
