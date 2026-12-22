@@ -4,14 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk - Celoteh</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        html { scroll-behavior: smooth; overscroll-behavior: none; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; overscroll-behavior: none; }
-        .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
-    </style>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body class="min-h-screen lg:h-screen lg:overflow-hidden flex bg-[#F8F6F1] overscroll-none">
     <div class="hidden lg:flex lg:w-1/2 lg:h-screen flex-col justify-between p-12 text-white bg-gradient-to-br from-[#0F3528] via-[#134634] to-[#1A6349]">
